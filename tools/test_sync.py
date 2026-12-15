@@ -86,6 +86,29 @@ class UpstreamTests(unittest.TestCase):
         self.save(self.root)
         self.setup_project(strict=True)
 
+    def test_exact_updater_conflict_and_changed_hunk(self):
+        filename = self.origin / "electron/main.ts"
+        filename.parent.mkdir()
+        old = "\tinstallDownloadedUpdateNow,\n"
+        keep = "\tisOfficialRelease,\n"
+        def revision(body):
+            filename.write_text("left\n" + body + "right\n")
+            return self.save(self.origin)
+        common = revision(old)
+        main = revision("")
+        for extra in (keep, "\tsomethingElse,\n"):
+            self.git(self.origin, "update-ref", "HEAD", common)
+            topic = revision(old + extra)
+            pins = dict(main=main, mcp=topic)
+            assembly = sync.Assembly(self.scratch(), self.origin, [main, topic])
+            if extra == keep:
+                assembly.prepare(pins)
+                self.assertEqual(assembly.git("show", ":electron/main.ts").decode(),
+                                 "left\n" + keep + "right\n")
+            else:
+                with self.assertRaisesRegex(ValueError, "conflict changed"):
+                    assembly.prepare(pins)
+
     def test_overlapping_fix_fails_before_changes(self):
         self.setup_project()
         new = self.upstream(self.text.replace("one", "theirs"), b"second")

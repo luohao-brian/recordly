@@ -100,6 +100,10 @@ class Assembly:
     def git(self, *args, data=None):
         return git_run(self.folder, *args, data=data).stdout
 
+    def put(self, path, mode, data):
+        oid = self.git("hash-object", "-w", "--stdin", data=data).decode().strip()
+        self.git("update-index", "--add", "--cacheinfo", f"{mode},{oid},{path}")
+
     def tree(self):
         return self.git("write-tree").decode().strip()
 
