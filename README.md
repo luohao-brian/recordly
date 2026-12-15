@@ -1,0 +1,84 @@
+# Recordly 中文本地化
+
+在 Apple Silicon Mac 上录制应用窗口，保留鼠标移动与点击，按点击生成自动缩放镜头，或用 MCP 指定镜头。打开本地工程后，可以在时间线上剪辑、调节光标与点击波纹、添加字幕并导出视频。
+
+本仓库是基于 [Recordly 社区项目](https://github.com/webadderallorg/Recordly) 和作者 MCP 分支的独立维护版本。桌面应用、命令行、MCP 服务和 Skill 都在同一个项目里开发、构建和提交。
+
+## 本地构建
+
+准备 macOS arm64、Git 2.43+、Python 3.10+、Node.js 24、npm、Xcode 命令行工具和 pkg-config。第一次还原和构建需要联网获取公开社区源码及依赖，并在本机编译禁用网络协议的 FFmpeg。
+
+~~~sh
+git clone https://github.com/luohao-brian/recordly.git
+cd recordly
+npm run setup
+npm run build:local
+~~~
+
+构建脚本会安装缺失的依赖并校验本机签名。先确认已有安装，保存工程并退出应用，再运行 `npm run install:local`。默认安装在 `/Applications/Recordly.app`，升级会检查签名身份并备份已有本机版。构建和安装是两个独立步骤。
+
+### 录制与剪辑
+
+1. 打开应用，进入「设置 → 权限」管理录屏和辅助功能。选择「新建录制」，指定要录制的窗口。需要真实鼠标轨迹时保持目标应用在前台。
+2. 停止后进入时间线。先完成裁剪和变速，再根据点击生成自动缩放。需要保留全局信息的镜头可以单独调整焦点和倍率。
+3. 默认资料库是 `~/Movies/Recordly`。工程引用原片与轨迹文件，重剪需要保留它们。已有资料库可以通过本机配置指定，见[使用说明](README.zh-CN.md)。
+
+录制和剪辑无需登录或模型密钥。桌面端关闭云分享、自动更新与远程资源加载。本地转写需要另行准备兼容的模型。客户端收到的内容由各自的模型和数据策略管理，请按任务需要对可信客户端授权。
+
+### CLI、MCP 和 Skill
+
+在「设置 → Agent 接入」中连接「本机命令行」或需要的 MCP 客户端。每个客户端可以单独撤销。连接后可检查授权及实际可用工具。
+
+~~~sh
+~/.local/bin/recordly doctor
+~/.local/bin/recordly list
+~~~
+
+使用 MCP 录制前台操作时，在 `list_windows` 和 `start_recording` 两步都使用 `background: false`。详见 [MCP 使用说明](services/recordly-mcp/README.md) 与 [录制 Skill](skills/recordly/SKILL.md)。
+
+## 在同一目录维护
+
+直接编辑 [界面](src)、[桌面端](electron)、[CLI 与 MCP](services/recordly-mcp) 和 [Skill](skills/recordly)。本地修改用普通的 `git diff`、`git add`、`git commit` 和 `git push` 管理。新增文件和修改社区代码都只需维护一份源码。
+
+| 在项目根目录运行 | 用途 |
+| --- | --- |
+| `npm run setup` | 校验并按需补齐固定版本的本地文件 |
+| `npm run dev` | 启动开发环境，需先安装构建依赖 |
+| `npm run typecheck` | 检查类型 |
+| `npm test` 和 `npm run test:mcp` | 测试桌面端和 MCP |
+| `npm run test:maintenance` | 用临时仓库验证合并、资源保护和发布检查 |
+| `npm run sync:check` | 验证社区提交、合并树、源码覆盖范围和本地资源 |
+| `npm run sync` | 对社区最新版试合并，显示变更统计 |
+| `npm run sync -- --write` | 将通过检查的候选合并写回工作区，保留人工审阅及提交步骤 |
+
+### 同步社区
+
+[版本锁](upstream.lock.json) 固定社区主线、MCP 分支、合并树和本地资源的 Git 对象 ID。首次准备环境时，同步工具在临时目录合并上游，只补齐锁内指定的未跟踪文件。包括图像、字体、原生程序、上游专用服务和包含路径或凭据样例的测试文件。下载内容会按哈希核对，已有本地修改会受到保护。临时目录使用完即释放。
+
+更新时，以旧版社区源码为共同基线，合并当前项目与新社区版本。新增本地文件随项目保留，修改过的代码走 Git 三方合并。只有审阅过的更新器导入冲突会自动解决。遇到新增冲突、脏工作区或已修改的本地资源，会在写入前停止。
+
+建议先提交本地工作，再运行 `npm run sync`。如需严格固定试跑时的版本，可把输出的两个完整提交 ID 作为参数传入。
+
+~~~sh
+npm run sync -- --main "$MAIN_SHA" --mcp "$MCP_SHA" --write
+git status --short
+git diff
+npm run sync:check
+npm run test:maintenance
+~~~
+
+当社区主线已包含 MCP 后，可用 `npm run sync -- --main "$MAIN_SHA" --main-only` 先试跑。需要离线使用时，`setup`、`sync:check` 和指定了提交 ID 的 `sync` 都支持追加 `--repo` 指向已有社区克隆。
+
+### 发布保护
+
+安装 Gitleaks 8.30+ 和支持命名钩子的 Git 后，在每个新克隆执行 `npm run guard:install`。更新检查脚本后再执行一次以刷新本机副本。配置 GitHub noreply 提交邮箱，提交前核对 `git diff --cached`，推送前可用 `npm run audit:publish` 检查所有可达提交。
+
+- [忽略规则](.gitignore) 覆盖截图、视频、光标轨迹、录制回执、日志、签名文件、授权配置和本机密钥。
+- [提交与推送检查](scripts/publication_guard.py) 直接读取暂存的 Git 对象及历史版本，拦截强制添加和先加入再删除的敏感文件。
+- [持续集成](.github/workflows/verify.yml) 从干净检出验证隐私规则、上游还原、类型及核心测试。
+
+使用 `git clean -x` 会移除被忽略的本机文件，请将私人素材和签名身份保存在项目之外。自动扫描仍需要配合人工审阅，尤其注意日志片段、测试数据与提交说明。
+
+## 来源与许可
+
+项目遵循 [GNU AGPLv3](LICENSE.md)，保留[上游商标说明](TRADEMARKS.md)和[第三方声明](THIRD_PARTY_NOTICES.md)。本机签名脚本参考了 Clipy Local，见 [Apache 2.0 许可与声明](docs/licenses/clipy)。本项目独立维护，未代表上游发布官方应用。
