@@ -1,0 +1,2528 @@
+{
+  "schema": 1,
+  "upstream": {
+    "repository": "https://github.com/webadderallorg/Recordly.git",
+    "main": "ace548b842a5c3c84530fab708ed1a3e4c1a4889",
+    "mcp": "3623a233cb17b38f6f15679a9f6dd748b9761cf8",
+    "merge_base": "046561b19f4bad61bc7bc2abcae1ade680a69669",
+    "merged_tree": "0524956f235a1edf4fb640472284ddc7c8398289"
+  },
+  "local_files": [
+    {
+      "git_blob": "5f37c870e9fb8896c2812fc3b8981f2f806bebf3",
+      "path": ".coderabbit.yaml"
+    },
+    {
+      "git_blob": "05f6e07d0a020f5068bc029fa0155c032dd99112",
+      "path": ".env.example"
+    },
+    {
+      "git_blob": "d9910a8f018704a7462e4b28749f3adb97a5a6b5",
+      "path": ".github/FUNDING.yml"
+    },
+    {
+      "git_blob": "dd84ea7824f11be1eeda22377549cbc1aec7f980",
+      "path": ".github/ISSUE_TEMPLATE/bug_report.md"
+    },
+    {
+      "git_blob": "7cef0a21853ef47d83cb8a86bef7a6ce3b8bd61c",
+      "path": ".github/ISSUE_TEMPLATE/bug_report.yml"
+    },
+    {
+      "git_blob": "bbcbbe7d61558adde3cbfd0c7a63a67c27ed6d30",
+      "path": ".github/ISSUE_TEMPLATE/feature_request.md"
+    },
+    {
+      "git_blob": "4200c689eaa08e7818c86caa301fffdd8726899d",
+      "path": ".github/ISSUE_TEMPLATE/feature_request.yml"
+    },
+    {
+      "git_blob": "f3deb66c17f6a6bb48501b3124eb355a80ab621b",
+      "path": ".github/github-app.yml"
+    },
+    {
+      "git_blob": "79eba3dfa7d4297fecfadb0685f3b77b7433ba9a",
+      "path": ".github/instructions/general.instructions.md"
+    },
+    {
+      "git_blob": "0c842e4cbd8efe3eefbec2451a643be72060c5ce",
+      "path": ".github/pull_request_template.md"
+    },
+    {
+      "git_blob": "62846e9d15511f11ffb2d067ae76ea7d40107b30",
+      "path": ".github/workflows/auto-translate-zh.yml"
+    },
+    {
+      "git_blob": "8f74387ab9f1299d28d9101dc0553e29781d6697",
+      "path": ".github/workflows/build.yml"
+    },
+    {
+      "git_blob": "3f16f7ad05671365dc980f9a95a9ec06e0687ee5",
+      "path": ".github/workflows/homebrew-tap.yml"
+    },
+    {
+      "git_blob": "e26e9cb6b54f7dc304fcc512590cba19b1a76f52",
+      "path": ".github/workflows/macos-release-candidate.yml"
+    },
+    {
+      "git_blob": "9f03ad2e75e6fe155fdd9e5c6e954b285e49ef6b",
+      "path": ".github/workflows/mcp-smoke.yml"
+    },
+    {
+      "git_blob": "d028e0bd3d314c7336e0a6c66237582b34ff7e0b",
+      "path": ".github/workflows/microsoft-store.yml"
+    },
+    {
+      "git_blob": "c01528d00f99df6268d85a60d6e32ae8a64b33a3",
+      "path": ".github/workflows/quality.yml"
+    },
+    {
+      "git_blob": "fcc917c2403ba5c68c9cfb7e62d1b5cb3cbc91a6",
+      "path": ".github/workflows/release.yml"
+    },
+    {
+      "git_blob": "7a4439b0fffe97da8d45f092aa62d7263291cd73",
+      "path": ".github/workflows/windows-capture.yml"
+    },
+    {
+      "git_blob": "9fe9c1568ac68cae07e50923cff625d8d2861055",
+      "path": ".github/workflows/winget-releaser.yml"
+    },
+    {
+      "git_blob": "f7f0afc5989869cf4a6986d15927381a426434cd",
+      "path": "branding/source-assets/recordly-solid-blue-1024.png"
+    },
+    {
+      "git_blob": "ad6c5650a0064a269be5702de1d49d0ec41d48f4",
+      "path": "branding/source-assets/recordlygeneric.svg"
+    },
+    {
+      "git_blob": "23b5e32528b56e20b0c34047292fe1acc4077c1f",
+      "path": "build/appx/Square150x150Logo.png"
+    },
+    {
+      "git_blob": "078ccd63e973a0a25d02290e19a930d07eb06181",
+      "path": "build/appx/Square44x44Logo.png"
+    },
+    {
+      "git_blob": "7b83208157568630706eb5c332e364ff7e3d0609",
+      "path": "build/appx/StoreLogo.png"
+    },
+    {
+      "git_blob": "9260c2c1512e62466423a4163d18a9c1e8d99556",
+      "path": "build/appx/Wide310x150Logo.png"
+    },
+    {
+      "git_blob": "da051ad77ba04f5ffd30d26c839bae2ee3edd757",
+      "path": "build/dmg-background.png"
+    },
+    {
+      "git_blob": "f36bbf79e91754f55135847a8ad678eb83249fcc",
+      "path": "build/dmg-background@2x.png"
+    },
+    {
+      "git_blob": "fbd9f9a95f6013d8ecaef81e02b0033e5882a675",
+      "path": "build/legal/onnxruntime/ThirdPartyNotices.txt"
+    },
+    {
+      "git_blob": "92a37a5a952f9f6e4438aa57280ea2f3906ba41c",
+      "path": "build/legal/packages/@rollup__rollup-darwin-arm64@4.65.0/LICENSE"
+    },
+    {
+      "git_blob": "e4844abb828291baa154f5fb998d356255942c6d",
+      "path": "docs/media/CursorLoop.gif"
+    },
+    {
+      "git_blob": "352e82e08f6066433bd7e65e1dfaea014fa756b3",
+      "path": "docs/media/CursorSwayDemo.gif"
+    },
+    {
+      "git_blob": "c285574e7b471366da23640af3df6802634864ae",
+      "path": "docs/media/bento/01-automatic-zooms.gif"
+    },
+    {
+      "git_blob": "fd43b1ddc0e61f18465aa347f03087821f198829",
+      "path": "docs/media/bento/02-webcam.gif"
+    },
+    {
+      "git_blob": "0f512acf22bbf3bf42baa3ca1d5a65c0eb1591c8",
+      "path": "docs/media/bento/03-captions.gif"
+    },
+    {
+      "git_blob": "6afe3b10d49de074d70703f28b47184817f07904",
+      "path": "docs/media/bento/04-smooth-cursors.gif"
+    },
+    {
+      "git_blob": "b58abb877f2d8d13ed0240b5ffb4efb46dbcb8fd",
+      "path": "docs/media/bento/05-editor.gif"
+    },
+    {
+      "git_blob": "641d41148b753b27c7bd2a00fecc08d16f956eb7",
+      "path": "docs/media/bento/06-share-link.gif"
+    },
+    {
+      "git_blob": "d307f34b15e4f9f2513f327e22246498fb9c471b",
+      "path": "docs/media/demo.gif"
+    },
+    {
+      "git_blob": "3ff0ae37baa8de8eac222f7116f1a7df71678f13",
+      "path": "docs/media/feature1.gif"
+    },
+    {
+      "git_blob": "2b4ebb2ad3ca000f6d88c884fa14cadcb5023689",
+      "path": "docs/media/feature2.gif"
+    },
+    {
+      "git_blob": "b8330b1544adbf6ebfbfaa1c515432b538b6534f",
+      "path": "docs/media/feature3.png"
+    },
+    {
+      "git_blob": "1c53a94e557890c3a742a8734f391c24de92109c",
+      "path": "docs/media/recordly-app-fade.png"
+    },
+    {
+      "git_blob": "bb8d8c92586e692eb33441d42e627c0389d29f9c",
+      "path": "docs/media/recordly-example.mp4"
+    },
+    {
+      "git_blob": "84c61fb78b8da6957aac640c01b0ab5a1043b86c",
+      "path": "docs/media/recordly-example.png"
+    },
+    {
+      "git_blob": "a7aeee8bca899b94a20f3102359e179ec9f2f0b9",
+      "path": "docs/media/recordly-hero.gif"
+    },
+    {
+      "git_blob": "32a073ed6115a323564f922e27a555eb72867986",
+      "path": "docs/pr/editor-controls/cursor-settings.png"
+    },
+    {
+      "git_blob": "0d28ca471fe1e83e33e179525a4aa3b26439845b",
+      "path": "docs/pr/editor-controls/webcam-frame-selector.png"
+    },
+    {
+      "git_blob": "ffc39810450cea8a347479dbea61fa191d2f21be",
+      "path": "docs/pr/project-browser/idle-hud.png"
+    },
+    {
+      "git_blob": "1c6657e13350e0bd001b840ce4ad6247ed1182a0",
+      "path": "docs/pr/project-browser/login-expanded.png"
+    },
+    {
+      "git_blob": "84139cb497778f12cc6bfc33246cd9a297a46146",
+      "path": "docs/pr/project-browser/login.png"
+    },
+    {
+      "git_blob": "3e20a451e43e157af2906079e179cac3241e45e2",
+      "path": "docs/pr/project-browser/projects-dark.png"
+    },
+    {
+      "git_blob": "a2025cba6a26007b1a0f82f4e0eef48b86c371cb",
+      "path": "docs/pr/project-browser/projects.png"
+    },
+    {
+      "git_blob": "4655ee2dec3246653767e5546a00b6fc75f56cbc",
+      "path": "docs/pr/project-browser/raw.png"
+    },
+    {
+      "git_blob": "b236e2f8d26ac68011c263c4263d1aa8ca53fd5e",
+      "path": "docs/pr/project-browser/recording-hud.png"
+    },
+    {
+      "git_blob": "5c2cf8ad3f6f846f049266cad0076680667ba778",
+      "path": "docs/pr/project-browser/settings-motion.png"
+    },
+    {
+      "git_blob": "5cdae534fb347aed4b314d3f6f5bc8f8df37c4b4",
+      "path": "docs/pr/project-browser/settings.png"
+    },
+    {
+      "git_blob": "61982c2d83f06affb344497649b33ff97098492f",
+      "path": "docs/pr/project-browser/shortcuts.png"
+    },
+    {
+      "git_blob": "8967d05abb2b29abe5b6bfb5af165ecc8131ef49",
+      "path": "docs/pr/user-system/account-settings.png"
+    },
+    {
+      "git_blob": "727cf21aa64b9685107353dd48d0e448786c046b",
+      "path": "docs/pr/user-system/capture-picker.png"
+    },
+    {
+      "git_blob": "6c0679d766f688831aaeb21c3fa411a833ff373b",
+      "path": "docs/pr/user-system/home-loading.png"
+    },
+    {
+      "git_blob": "8a765b8cce6d010822e9622ac9609c04e6194f92",
+      "path": "docs/pr/user-system/permissions.png"
+    },
+    {
+      "git_blob": "eabddb6b843b406e5827118f72fb49235ea8378c",
+      "path": "docs/pr/user-system/sign-in.png"
+    },
+    {
+      "git_blob": "b0921132d0e90f5d98b061b7033f80813c9dbca2",
+      "path": "electron/desktopWallpaper.test.ts"
+    },
+    {
+      "git_blob": "09546f8035a6007e4e7539696882618f49ac2bf5",
+      "path": "electron/ipc/captions/modelDownloadTransport.test.ts"
+    },
+    {
+      "git_blob": "0d036c26feef8117b504b4e7d5b6d1601281c105",
+      "path": "electron/ipc/project/portableProject.test.ts"
+    },
+    {
+      "git_blob": "3e118052ffc4109c3f5b405d187581eb68592f42",
+      "path": "electron/ipc/recording/handlers/nativeControls.ts"
+    },
+    {
+      "git_blob": "269a76623c1a1bb8add5287f06894bbf4192624f",
+      "path": "electron/ipc/recording/macCompanionAudio.test.ts"
+    },
+    {
+      "git_blob": "4b2d479285b37c719ef86e6e33310fff03c45b08",
+      "path": "electron/ipc/register/clipboard.test.ts"
+    },
+    {
+      "git_blob": "f921de479ffa19f665e34ae60410eb6ec3d56914",
+      "path": "electron/ipc/register/cloudBilling.test.ts"
+    },
+    {
+      "git_blob": "06f649f04fc0462f97c10e762e87d2748bd1d8ab",
+      "path": "electron/ipc/register/cloudShareHandlers.test.ts"
+    },
+    {
+      "git_blob": "59de41947ef89f096689e27626031132a8059bef",
+      "path": "electron/ipc/register/exportDiagnostics.test.ts"
+    },
+    {
+      "git_blob": "4cf4957bc89dcd9686552b94b888b780b57d759f",
+      "path": "electron/native/bin/darwin-arm64/openscreen-window-list"
+    },
+    {
+      "git_blob": "443ecdb308606eeff360672abe1183ff4565cf70",
+      "path": "electron/native/bin/darwin-arm64/recordly-native-cursor-monitor"
+    },
+    {
+      "git_blob": "24268baa97f2cdf1cefa1bc6768ede80f44a5ab1",
+      "path": "electron/native/bin/darwin-arm64/recordly-permission-drag-helper"
+    },
+    {
+      "git_blob": "facf9e869a9033c47fbb1bb2e8fe700487519566",
+      "path": "electron/native/bin/darwin-arm64/recordly-screencapturekit-helper"
+    },
+    {
+      "git_blob": "d18761313af0091452392dda6b26a0640712f1b8",
+      "path": "electron/native/bin/darwin-arm64/recordly-system-cursors"
+    },
+    {
+      "git_blob": "4c6dc9b36f46eec036783197cb39d3b6410d1593",
+      "path": "electron/native/bin/darwin-arm64/recordly-window-list"
+    },
+    {
+      "git_blob": "5d33dbf0013b9e9168d663ae73bc44d673a20eeb",
+      "path": "electron/native/bin/darwin-arm64/whisper-bench"
+    },
+    {
+      "git_blob": "695c8c9a4e89b4e64110d7d0dc3d26a45f8dffbe",
+      "path": "electron/native/bin/darwin-arm64/whisper-cli"
+    },
+    {
+      "git_blob": "d51722d9bf1d919d3f216ac34ba34262a4de0a3a",
+      "path": "electron/native/bin/darwin-arm64/whisper-quantize"
+    },
+    {
+      "git_blob": "380d1adf6ed49ef7fd38d08860ed4fa9c1bd0184",
+      "path": "electron/native/bin/darwin-arm64/whisper-runtime.json"
+    },
+    {
+      "git_blob": "790c1fe821d2917af171d4e053604b8d6d18c184",
+      "path": "electron/native/bin/darwin-arm64/whisper-server"
+    },
+    {
+      "git_blob": "65e963b392ca2b83af8836c43521d517b4eb7f8b",
+      "path": "electron/native/bin/darwin-arm64/whisper-vad-speech-segments"
+    },
+    {
+      "git_blob": "46b65ea2fc6c263ddc7cc7bed3dace579d8d73dc",
+      "path": "electron/native/bin/darwin-x64/recordly-native-cursor-monitor"
+    },
+    {
+      "git_blob": "d3b88643e31893783060b89908ee282ed0f9a31a",
+      "path": "electron/native/bin/darwin-x64/recordly-permission-drag-helper"
+    },
+    {
+      "git_blob": "2349a9f98d5a9b7af2210d6bfb7d6e86aa55d69e",
+      "path": "electron/native/bin/darwin-x64/recordly-screencapturekit-helper"
+    },
+    {
+      "git_blob": "6c79fb170c9c9d28f1ec4c751ca519d91ec9fb67",
+      "path": "electron/native/bin/darwin-x64/recordly-system-cursors"
+    },
+    {
+      "git_blob": "eb6e928bb7a685ca34a164fc426c70ce1ea7d219",
+      "path": "electron/native/bin/darwin-x64/recordly-window-list"
+    },
+    {
+      "git_blob": "33b5e9abd16afc54b7b2159c71fb85a58dc91a76",
+      "path": "electron/native/bin/win32-x64/cursor-monitor.exe"
+    },
+    {
+      "git_blob": "86ab504235af11adf533fab26a615929bece9ff0",
+      "path": "electron/native/bin/win32-x64/helpers-manifest.json"
+    },
+    {
+      "git_blob": "452cc0a68d44bd3ff5717aa77e94bcce14bd2310",
+      "path": "electron/native/bin/win32-x64/recordly-gpu-export.exe"
+    },
+    {
+      "git_blob": "d0a79abbe9b94668d32689dad29d8575f6a5d69b",
+      "path": "electron/native/bin/win32-x64/recordly-nvidia-cuda-compositor.exe"
+    },
+    {
+      "git_blob": "0bc6699c5228bdde81da07ea1414383c6399a399",
+      "path": "electron/native/bin/win32-x64/wgc-capture.exe"
+    },
+    {
+      "git_blob": "5c23c7375580b681315107a5b07b7a28065578f1",
+      "path": "electron/navigationPolicy.test.ts"
+    },
+    {
+      "git_blob": "59d4801fc9dcee3eb8d57e0b90eb1975ec112ae7",
+      "path": "electron/releaseCloudConfig.test.ts"
+    },
+    {
+      "git_blob": "9d20848fe9d892d279e28b63435eb0998c7c1d7b",
+      "path": "electron/rendererConsoleDiagnostics.test.ts"
+    },
+    {
+      "git_blob": "82eb138749806fa9355ac96347f95a1674ff9fea",
+      "path": "electron/trustedRenderer.test.ts"
+    },
+    {
+      "git_blob": "437be06119fb0b824679dfef6460f94b2134fa52",
+      "path": "icons/icons/mac/Recordly.icon/Assets/RecordlyMark.svg"
+    },
+    {
+      "git_blob": "e15fcbdcb83aacfb1c1bcc262c4b21ceb9e821b1",
+      "path": "icons/icons/mac/icon.icns"
+    },
+    {
+      "git_blob": "7a540141bd508f314677f5995f80140724efed0e",
+      "path": "icons/icons/png/1024x1024.png"
+    },
+    {
+      "git_blob": "6940ea2166ec89674fc874249bf455f452c61280",
+      "path": "icons/icons/png/128x128.png"
+    },
+    {
+      "git_blob": "e38e04a07bfa95339f42a51b5aa58c8b896d566e",
+      "path": "icons/icons/png/16x16.png"
+    },
+    {
+      "git_blob": "1b642031fc5805aa50a18fba35c621a71ae433b7",
+      "path": "icons/icons/png/24x24.png"
+    },
+    {
+      "git_blob": "ae45a6521ae3d581910a86d757386c0ddae29b3e",
+      "path": "icons/icons/png/256x256.png"
+    },
+    {
+      "git_blob": "d4cf167a2e8d9a48fdfed803092428f5005a2c3b",
+      "path": "icons/icons/png/32x32.png"
+    },
+    {
+      "git_blob": "0b6e6123359ac55c61e05ab59cad8813d3c9a1ef",
+      "path": "icons/icons/png/48x48.png"
+    },
+    {
+      "git_blob": "9a20aedd8bf5d39903a919b493d6641b25a09c65",
+      "path": "icons/icons/png/512x512.png"
+    },
+    {
+      "git_blob": "646d78b2ac57c684de8071298da0a912c4167be4",
+      "path": "icons/icons/png/64x64.png"
+    },
+    {
+      "git_blob": "4e7d785a8c35a13145d33ce7cede31f75a1df4c0",
+      "path": "icons/icons/win/icon.ico"
+    },
+    {
+      "git_blob": "8aa9f2ada2b3bd6e2d3b8c72e9c1cf8942bbebc9",
+      "path": "public/announcements/placeholder-1.svg"
+    },
+    {
+      "git_blob": "7829378576e75f394ccaf33526ce3ba19311b42f",
+      "path": "public/announcements/placeholder-2.svg"
+    },
+    {
+      "git_blob": "7a540141bd508f314677f5995f80140724efed0e",
+      "path": "public/app-icons/recordly-1024.png"
+    },
+    {
+      "git_blob": "6940ea2166ec89674fc874249bf455f452c61280",
+      "path": "public/app-icons/recordly-128.png"
+    },
+    {
+      "git_blob": "e38e04a07bfa95339f42a51b5aa58c8b896d566e",
+      "path": "public/app-icons/recordly-16.png"
+    },
+    {
+      "git_blob": "ae45a6521ae3d581910a86d757386c0ddae29b3e",
+      "path": "public/app-icons/recordly-256.png"
+    },
+    {
+      "git_blob": "d4cf167a2e8d9a48fdfed803092428f5005a2c3b",
+      "path": "public/app-icons/recordly-32.png"
+    },
+    {
+      "git_blob": "9a20aedd8bf5d39903a919b493d6641b25a09c65",
+      "path": "public/app-icons/recordly-512.png"
+    },
+    {
+      "git_blob": "646d78b2ac57c684de8071298da0a912c4167be4",
+      "path": "public/app-icons/recordly-64.png"
+    },
+    {
+      "git_blob": "b1a3b88c749a7aa36b6a56e392943a1fbc55ca3a",
+      "path": "public/app-icons/recordly-logo-dark.svg"
+    },
+    {
+      "git_blob": "fe6baab395b521e76165f3850a697a10b7f80882",
+      "path": "public/app-icons/recordly-logo-light.svg"
+    },
+    {
+      "git_blob": "0e55e7940a402f9d3a51105c24484487235110d9",
+      "path": "public/app-icons/recordly-logo-white.svg"
+    },
+    {
+      "git_blob": "c2877528db3f205241d4d990d601b1a67f7df0e1",
+      "path": "public/app-icons/recordly-mark.svg"
+    },
+    {
+      "git_blob": "f7f0afc5989869cf4a6986d15927381a426434cd",
+      "path": "public/app-icons/recordly-solid-blue-1024.png"
+    },
+    {
+      "git_blob": "e170829d68f849a577bc5ad2dbcd4518e8b08158",
+      "path": "public/app-icons/recordly-solid-blue-128.png"
+    },
+    {
+      "git_blob": "5cd5c47c8daf1f7cc8d7cf9ee6d73dc59c982b59",
+      "path": "public/app-icons/recordly-solid-blue-32.png"
+    },
+    {
+      "git_blob": "a8625342ae5ac904112c6eefcafafd9ab2887d98",
+      "path": "public/app-icons/recordly-solid-blue-512.png"
+    },
+    {
+      "git_blob": "743c8498dc78e1f660a2736b3004eda4731e7c23",
+      "path": "public/app-icons/recordlymac-128.png"
+    },
+    {
+      "git_blob": "229de550c6470fe7350a832255d6be472fa5e223",
+      "path": "public/app-icons/recordlymac-32.png"
+    },
+    {
+      "git_blob": "4746fdaf9b8b38f1942bc09b9c9a1bf0105be18e",
+      "path": "public/app-icons/recordlymac-512.png"
+    },
+    {
+      "git_blob": "cd6d16acd67bbfda71f8252edc769921c5a521a1",
+      "path": "public/auth/google-logo.png"
+    },
+    {
+      "git_blob": "5fc12766fa580b6be2edac3fc3fdebf84ecaedcc",
+      "path": "public/auth/login-banner.png"
+    },
+    {
+      "git_blob": "4f0da37b85e48451d55739b67ba222e46ad310d4",
+      "path": "public/auth/login-side.png"
+    },
+    {
+      "git_blob": "1f739764834586f6940428a24b87510d29425deb",
+      "path": "public/auth/microsoft-logo.svg"
+    },
+    {
+      "git_blob": "d744f79d12d3de7426087f082b99dca8a3d0b790",
+      "path": "public/auth/recordly-banner-dark.png"
+    },
+    {
+      "git_blob": "2cbfc4cd3cca4a1296f78ff97d4a353d520317f2",
+      "path": "public/auth/recordly-banner-light.png"
+    },
+    {
+      "git_blob": "e7013a0398f035fd717a08c4b52ff2ff7f568293",
+      "path": "public/auth/recordly-demo.jpg"
+    },
+    {
+      "git_blob": "3b9d6b27246cec5bed8d8740423afcf29dd0f2ca",
+      "path": "public/auth/recordly-demo.mp4"
+    },
+    {
+      "git_blob": "6d3af0ba8e98b0d3f7818026643a79ad99382bed",
+      "path": "public/auth/recordly-soundtrack.mp4"
+    },
+    {
+      "git_blob": "5d4298e7b6a7a0ffb581e7974a31b4fe7ddc22c7",
+      "path": "public/payments/apple-pay.png"
+    },
+    {
+      "git_blob": "e2829eac8d04fe79baf1be4e381903f3bf2cd1c0",
+      "path": "public/payments/cards.png"
+    },
+    {
+      "git_blob": "23e327a54bb0fec95e92ef276211fb2aeb34d66e",
+      "path": "public/payments/google-pay.png"
+    },
+    {
+      "git_blob": "0488b31f0da1d3f3dc467d6da95c5cb2dee9263b",
+      "path": "public/payments/link.png"
+    },
+    {
+      "git_blob": "5e6bbc4fbb6953f85ac02e1b18a32809af464c18",
+      "path": "public/rec-button.png"
+    },
+    {
+      "git_blob": "bedd709f670384816b42cafa260079ab1e5936c5",
+      "path": "public/social/reddit-logo.png"
+    },
+    {
+      "git_blob": "592c8c66dacbfa01320c33b82dbb6f24d36e9e22",
+      "path": "public/social/x-logo-black.png"
+    },
+    {
+      "git_blob": "2609e580066db45110ceebdb05c7913e83cc09fd",
+      "path": "public/social/x-logo-white.png"
+    },
+    {
+      "git_blob": "ee9fadaf9c4a762ac0ec010ca16ce8fa39a09e56",
+      "path": "public/vite.svg"
+    },
+    {
+      "git_blob": "2bde6982ee6d96dac400ce9b76d7ce8cc13bd1c5",
+      "path": "public/wallpapers/cityscape.jpg"
+    },
+    {
+      "git_blob": "713695fbb86bff92d53684cd2c49b999c458efdd",
+      "path": "public/wallpapers/energy-17.jpg"
+    },
+    {
+      "git_blob": "dfabececa7290eefdcfef41b788f41823b3feac6",
+      "path": "public/wallpapers/energy-19.jpg"
+    },
+    {
+      "git_blob": "986c69a3476faacb6da77d8cf8bf0810a05bd77c",
+      "path": "public/wallpapers/glassmorphism-3.jpg"
+    },
+    {
+      "git_blob": "1f9aaffde1d224ccb997e6eda3fe1f262475787c",
+      "path": "public/wallpapers/glassmorphism-4.jpg"
+    },
+    {
+      "git_blob": "3f14c824c616317d2e18c14e95ddeca22061b5cd",
+      "path": "public/wallpapers/golden-gate-day-no-vignette.png"
+    },
+    {
+      "git_blob": "c7f56828b3cc1cac78f44e1621c6a9056ba79549",
+      "path": "public/wallpapers/golden-gate.jpg"
+    },
+    {
+      "git_blob": "f1782e17ff6f3b1dd26a00846a82ccf52c9970d3",
+      "path": "public/wallpapers/ipad-17-dark.jpg"
+    },
+    {
+      "git_blob": "738ecf990f8bba580cdc3af7eff8918b789049b2",
+      "path": "public/wallpapers/ipad-17-light.jpg"
+    },
+    {
+      "git_blob": "b33c7f83c0dd1d7247312fe36fef88097ae4b96f",
+      "path": "public/wallpapers/iridescent-9.jpg"
+    },
+    {
+      "git_blob": "c181df856fe8a9d4bb3bcf7770fe76c8d13bcbde",
+      "path": "public/wallpapers/levels.jpg"
+    },
+    {
+      "git_blob": "bb891442cf9567924cd0c9084ee520a7865fe266",
+      "path": "public/wallpapers/macos-hello-black.jpg"
+    },
+    {
+      "git_blob": "21932e7068aa93f3bb01b7b6b6721c2610bd79a3",
+      "path": "public/wallpapers/midnight-8.jpg"
+    },
+    {
+      "git_blob": "ec86fc03042abaa6c5294ef95ade93582acb4828",
+      "path": "public/wallpapers/recordly-hero.png"
+    },
+    {
+      "git_blob": "904fab1bf61e1ccafebb05ff16d558686dc3a35b",
+      "path": "public/wallpapers/sequoia-blue-orange.jpg"
+    },
+    {
+      "git_blob": "a0dfb46d06ac73a06bae8db7e44443ae8c53cd07",
+      "path": "public/wallpapers/sequoia-blue.jpg"
+    },
+    {
+      "git_blob": "e60330f134e9a265777ec673211722809ff3a988",
+      "path": "public/wallpapers/sonoma-clouds.jpg"
+    },
+    {
+      "git_blob": "e11d78a214c8f52a649b549060adcd74e5935264",
+      "path": "public/wallpapers/sonoma-dark.jpg"
+    },
+    {
+      "git_blob": "d61e60d6b314f06a680739aee89db7cda9ee844d",
+      "path": "public/wallpapers/sonoma-evening.jpg"
+    },
+    {
+      "git_blob": "1e237181ce1bcd10d6aa7fc1ec94a84bb798eadb",
+      "path": "public/wallpapers/sonoma-horizon.jpg"
+    },
+    {
+      "git_blob": "44ef9efd4b7be36ca9df2810f4c1a16f47343ca3",
+      "path": "public/wallpapers/sonoma-light.jpg"
+    },
+    {
+      "git_blob": "e83fce96cc21260e2afdd527364d52c589b06edf",
+      "path": "public/wallpapers/tahoe-dark.jpg"
+    },
+    {
+      "git_blob": "93001c56efb680afa31a4c05159af7699e123609",
+      "path": "public/wallpapers/tahoe-light.jpg"
+    },
+    {
+      "git_blob": "09267bccfeb042f312dfd8c0e0b65f972c3ac0ab",
+      "path": "public/wallpapers/ventura-dark.jpg"
+    },
+    {
+      "git_blob": "77e3c5c9ec257a30eae1b62a3a77e8f2d1dad277",
+      "path": "public/wallpapers/ventura.jpg"
+    },
+    {
+      "git_blob": "98c93cb14eb3ddd164c0aaa81a94624bfbaf666d",
+      "path": "public/wallpapers/wallpaper1.jpg"
+    },
+    {
+      "git_blob": "49da791cbfada78a9d8c52720782728ce78c307a",
+      "path": "public/wallpapers/wallpaper10.jpg"
+    },
+    {
+      "git_blob": "6a5640c7e2a648c9bae0fe6259c47372fe3e408e",
+      "path": "public/wallpapers/wallpaper2.jpg"
+    },
+    {
+      "git_blob": "73d60c55d18cc956f07e39ee09d1332eb371ecf8",
+      "path": "public/wallpapers/wallpaper3.jpg"
+    },
+    {
+      "git_blob": "49f281643e669240e32b3c80a001445201e0a1da",
+      "path": "public/wallpapers/wallpaper4.jpg"
+    },
+    {
+      "git_blob": "6569fdd746fc35ff5c45bac8430d6052244ccc50",
+      "path": "public/wallpapers/windows-11-bloom.jpg"
+    },
+    {
+      "git_blob": "3454d91600d374e65f3a83c4262b74006b3656eb",
+      "path": "public/wallpapers/wispysky.mp4"
+    },
+    {
+      "git_blob": "929382d84f91ccd71e10ce3bfcc95fcedbb90c7c",
+      "path": "public/wasm/web-demuxer-worker.js"
+    },
+    {
+      "git_blob": "41d4f735500888a434ef00c359c9dba5390881a6",
+      "path": "public/wasm/web-demuxer.wasm"
+    },
+    {
+      "git_blob": "2bb0cab6c0d4be73cae32c76989bfb659a9d395b",
+      "path": "services/browser-pages/README.md"
+    },
+    {
+      "git_blob": "435f3a1d0be624bf7715696ff4789154399729f4",
+      "path": "services/browser-pages/assets.generated.mjs"
+    },
+    {
+      "git_blob": "e7371c26e28964e14ab5255aa58d0240c44df9c6",
+      "path": "services/browser-pages/render-return-page.d.mts"
+    },
+    {
+      "git_blob": "3cdb47321042f37047b8225b01f8a9655896e6cf",
+      "path": "services/browser-pages/render-return-page.mjs"
+    },
+    {
+      "git_blob": "83159fb5c23550687a89c3590f2e05660f2292db",
+      "path": "services/browser-pages/return-page.css"
+    },
+    {
+      "git_blob": "06a43c81354c3fbf3bc3cb9bfc60045f78efcc3a",
+      "path": "services/email/README.md"
+    },
+    {
+      "git_blob": "5a1b6fe8ff06c2a0f280c6158a9813b0d5e3dba2",
+      "path": "services/email/billing/card-expiring.html"
+    },
+    {
+      "git_blob": "477f4fb062b3a21a6e0a6a7da165b844dfc3cab7",
+      "path": "services/email/billing/card-expiring.txt"
+    },
+    {
+      "git_blob": "a420164d3f4b1c298766c7842842397e261c4e62",
+      "path": "services/email/billing/catalog.json"
+    },
+    {
+      "git_blob": "18e79a086d1ce9571ce707dea249c0e7a2cd79e8",
+      "path": "services/email/billing/checkout-incomplete.html"
+    },
+    {
+      "git_blob": "6e458a7c675fc56427b8f5dc5f28a4195098546d",
+      "path": "services/email/billing/checkout-incomplete.txt"
+    },
+    {
+      "git_blob": "6189a8ff783e4f2289e93ce16a42e5245f942941",
+      "path": "services/email/billing/credit-note.html"
+    },
+    {
+      "git_blob": "3dadeddda458dd2722038d5808435ceb45964258",
+      "path": "services/email/billing/credit-note.txt"
+    },
+    {
+      "git_blob": "bf434576c93b63c5ba3d9c1c231e3a6b8003fffe",
+      "path": "services/email/billing/invoice.html"
+    },
+    {
+      "git_blob": "5ec45e60e4e1c45380a3b73e53297c502a71a6bf",
+      "path": "services/email/billing/invoice.txt"
+    },
+    {
+      "git_blob": "ff50874589bc4f30e9fc51b65410cb1576b29dff",
+      "path": "services/email/billing/payment-confirmation.html"
+    },
+    {
+      "git_blob": "d4c874ea26914417acc27d64598a2174f3e17bd1",
+      "path": "services/email/billing/payment-confirmation.txt"
+    },
+    {
+      "git_blob": "3ec1935f4dd6408f1d2efb8b569f8b4bf01841d9",
+      "path": "services/email/billing/payment-failed.html"
+    },
+    {
+      "git_blob": "3fe42b0de13bcaf9c14e6d33c3d2ff336bc27aed",
+      "path": "services/email/billing/payment-failed.txt"
+    },
+    {
+      "git_blob": "ccf12209a379b53354ce6f9e53d7511c02329169",
+      "path": "services/email/billing/payment-received.html"
+    },
+    {
+      "git_blob": "9ffdd218c3183fd28f42767ada1acd8ad0d0a8f4",
+      "path": "services/email/billing/payment-received.txt"
+    },
+    {
+      "git_blob": "e844075b9c9d142b54dda000c9fd246f42148e0e",
+      "path": "services/email/billing/refund.html"
+    },
+    {
+      "git_blob": "06ccbaf6f18d1630bbe023efe0e9e9bb4c5f1c4f",
+      "path": "services/email/billing/refund.txt"
+    },
+    {
+      "git_blob": "67b95eb1d4540a1c3a643b48086de776def1fcdc",
+      "path": "services/email/billing/subscription-active.html"
+    },
+    {
+      "git_blob": "d28a8fa91e8ca2fc5ea70e09fc94ef2d38c7e704",
+      "path": "services/email/billing/subscription-active.txt"
+    },
+    {
+      "git_blob": "02a447d85b7155341bf97116705c0a5ee9672d15",
+      "path": "services/email/billing/subscription-cancellation-reversed.html"
+    },
+    {
+      "git_blob": "d9005ea04fc0e762fd503df2ce81680324982d01",
+      "path": "services/email/billing/subscription-cancellation-reversed.txt"
+    },
+    {
+      "git_blob": "3c1be55764eaa7f83950862aa956eee1b3c6066f",
+      "path": "services/email/billing/subscription-cancellation-scheduled.html"
+    },
+    {
+      "git_blob": "dcbcedb9143ffdd53e9541c00ec240e7bc3469fa",
+      "path": "services/email/billing/subscription-cancellation-scheduled.txt"
+    },
+    {
+      "git_blob": "8a00eb46ab5e1ad7f29caaeb5009bfd13d62895c",
+      "path": "services/email/billing/subscription-ended.html"
+    },
+    {
+      "git_blob": "07f2bf308595b936d2d340c1163ec00983618eb5",
+      "path": "services/email/billing/subscription-ended.txt"
+    },
+    {
+      "git_blob": "7c665d7ea6d2bab5a740c374ff725ac3b62f4544",
+      "path": "services/email/billing/subscription-intro-ending.html"
+    },
+    {
+      "git_blob": "44fe1918e25fe5f95d6740173deaeec5ea2a6848",
+      "path": "services/email/billing/subscription-intro-ending.txt"
+    },
+    {
+      "git_blob": "77fd7cfdb00ed887d82f1079f9284b4c23d42d07",
+      "path": "services/email/billing/subscription-plan-changed.html"
+    },
+    {
+      "git_blob": "de3dd66972199960af41caef01126ea84add3fcc",
+      "path": "services/email/billing/subscription-plan-changed.txt"
+    },
+    {
+      "git_blob": "c51d65f66d688844d6d8fd32ed2293f1b77d426d",
+      "path": "services/email/billing/subscription-renewal-upcoming.html"
+    },
+    {
+      "git_blob": "a303b18ee9fa2013c39625e165d9d122e8aa4a25",
+      "path": "services/email/billing/subscription-renewal-upcoming.txt"
+    },
+    {
+      "git_blob": "f1f2f29bdc8cf5a3e269c1906f8cd3d0464bfc75",
+      "path": "services/email/billing/subscription-trial-ending.html"
+    },
+    {
+      "git_blob": "276bad029e9d6a6edcdbec7e16dafc2318a2a30e",
+      "path": "services/email/billing/subscription-trial-ending.txt"
+    },
+    {
+      "git_blob": "992309922696a49bc1c0681104dd35748d50976e",
+      "path": "services/email/render-billing-email.mjs"
+    },
+    {
+      "git_blob": "23345ce9924ddf01a8acdf1a3ba2fda08c0b971c",
+      "path": "services/email/render-billing-email.test.mjs"
+    },
+    {
+      "git_blob": "0807c534ab391c7efcbea4fb29917877681d797f",
+      "path": "services/email/render-email.mjs"
+    },
+    {
+      "git_blob": "8cac4c5734fa3a17aecdfc2fc5eb0ce2e58c7493",
+      "path": "services/email/stripe/README.md"
+    },
+    {
+      "git_blob": "8c048d725d32ec871065301697a56345c92a8b2e",
+      "path": "services/email/stripe/build-logo.mjs"
+    },
+    {
+      "git_blob": "fd88e4eb4de9090e4f7493fc9d3ad8f3b1c4bdbe",
+      "path": "services/email/stripe/recordly-icon-512.png"
+    },
+    {
+      "git_blob": "bd899c6d705c66479523c858c741032f63c61513",
+      "path": "services/email/stripe/recordly-logo-with-text.png"
+    },
+    {
+      "git_blob": "043e8c05ab218938d6c10883ade962f81347ccee",
+      "path": "services/email/theme.generated.mjs"
+    },
+    {
+      "git_blob": "3f323cc236f4f1c0b2af536333bd9ac2a84b51a1",
+      "path": "services/recordly-share/LICENSE"
+    },
+    {
+      "git_blob": "72cfc85a4047b703797e6e02713e7b738429186f",
+      "path": "services/recordly-share/worker/.dev.vars.example"
+    },
+    {
+      "git_blob": "92048e4f788fcb04882ecdd42bd3125f743bf2e3",
+      "path": "services/recordly-share/worker/.env.example"
+    },
+    {
+      "git_blob": "6e7491939f67a0e9e48388c9f88066c9eaba0589",
+      "path": "services/recordly-share/worker/.gitignore"
+    },
+    {
+      "git_blob": "ec39866ebce4f76327a9bef554c523a17a861d5b",
+      "path": "services/recordly-share/worker/README.md"
+    },
+    {
+      "git_blob": "fc3c7a6734229cb577fd5e1b0e1577471990237a",
+      "path": "services/recordly-share/worker/icon-64.png"
+    },
+    {
+      "git_blob": "dcc791506cbcc289d468af2ceb21f5d4b9899634",
+      "path": "services/recordly-share/worker/migrations/0002_share_enhancements.sql"
+    },
+    {
+      "git_blob": "726c0c0e6ce6e5e89c62931419976ec63c51cee0",
+      "path": "services/recordly-share/worker/migrations/0003_chapters_speakers.sql"
+    },
+    {
+      "git_blob": "33d3c0193cf8f4a74f77d92bce21359dbbdc6102",
+      "path": "services/recordly-share/worker/migrations/0004_security.sql"
+    },
+    {
+      "git_blob": "99ffa9334b3ba4fe571f2a1a7de718666ab75be7",
+      "path": "services/recordly-share/worker/migrations/0005_add_summary.sql"
+    },
+    {
+      "git_blob": "53e94b5ac4a1240a993ba07202e881384e7cd404",
+      "path": "services/recordly-share/worker/migrations/0006_password_salt_and_indexes.sql"
+    },
+    {
+      "git_blob": "8c60eeb9733ebdb2d01cf63e849c8e4367bc6a76",
+      "path": "services/recordly-share/worker/migrations/0007_comment_accounts.sql"
+    },
+    {
+      "git_blob": "dccdc38b10c16870f5c894d4a6101c6e3b17f3bb",
+      "path": "services/recordly-share/worker/migrations/0008_recording_owners.sql"
+    },
+    {
+      "git_blob": "93cb6ef55456c58cc8b8c121f894169f79aa926b",
+      "path": "services/recordly-share/worker/migrations/0009_upload_sessions.sql"
+    },
+    {
+      "git_blob": "351c33ee877aea446df059f5995d41bffc5cf1e7",
+      "path": "services/recordly-share/worker/migrations/0013_creator_profiles.sql"
+    },
+    {
+      "git_blob": "32d54767e9e0816ea4cd668977e53923bebc78f6",
+      "path": "services/recordly-share/worker/migrations/0014_feedback_rate_indexes.sql"
+    },
+    {
+      "git_blob": "4adb0cc54a11edcab7d874c305523d66f395b617",
+      "path": "services/recordly-share/worker/migrations/0015_abuse_controls.sql"
+    },
+    {
+      "git_blob": "d278bc2c031ce06648d6d940a9cd019bab8a7ca8",
+      "path": "services/recordly-share/worker/migrations/0016_comment_identity.sql"
+    },
+    {
+      "git_blob": "d688948037cbc16daf5acc3aab3d9578d1c54f77",
+      "path": "services/recordly-share/worker/migrations/0017_completed_library_index.sql"
+    },
+    {
+      "git_blob": "0fdbcbc2380cbc572d24232532aeeeb702f43259",
+      "path": "services/recordly-share/worker/migrations/0018_abuse_report_ip_cleanup_index.sql"
+    },
+    {
+      "git_blob": "54820bce792cba6029262ab98d61146244b355e1",
+      "path": "services/recordly-share/worker/package-lock.json"
+    },
+    {
+      "git_blob": "edbcccf15cf225bd714044328a5e454be899127b",
+      "path": "services/recordly-share/worker/package.json"
+    },
+    {
+      "git_blob": "7f014867d324722e4d7c881c649b42f7d27e94c7",
+      "path": "services/recordly-share/worker/schema.sql"
+    },
+    {
+      "git_blob": "67f283b0a6d57655526b0848835ef1f8d2eb2c79",
+      "path": "services/recordly-share/worker/scripts/cloud-moderation.mjs"
+    },
+    {
+      "git_blob": "be9f18ab1a9947c24cb545e1b90f0bedff018160",
+      "path": "services/recordly-share/worker/src/abuseSchema.js"
+    },
+    {
+      "git_blob": "ed55f8eb71b4660c9eb9aaec068cb2ca8a52e2b5",
+      "path": "services/recordly-share/worker/src/accounts.js"
+    },
+    {
+      "git_blob": "ea92a3fe1b373cefddc987135816b49cb5caa78a",
+      "path": "services/recordly-share/worker/src/auth.js"
+    },
+    {
+      "git_blob": "23b204b2b7436b726bdf3fb0c9d95066c877a4bf",
+      "path": "services/recordly-share/worker/src/cloudMcp.js"
+    },
+    {
+      "git_blob": "04ce6583a073be93a5aeaf81eafcbe266cfd426e",
+      "path": "services/recordly-share/worker/src/crypto.js"
+    },
+    {
+      "git_blob": "84b2a2a65dd016afe084c04b38bf8a0a1b60d462",
+      "path": "services/recordly-share/worker/src/feedback.js"
+    },
+    {
+      "git_blob": "7bc18a563e9b87018a874fd2a76c8b7f41784585",
+      "path": "services/recordly-share/worker/src/http.js"
+    },
+    {
+      "git_blob": "c524548b69d65cbf6fcd925defbe42f01b5c8db6",
+      "path": "services/recordly-share/worker/src/index.js"
+    },
+    {
+      "git_blob": "15496f7a46b233e6d309fea86b9292448e83e5c8",
+      "path": "services/recordly-share/worker/src/library.js"
+    },
+    {
+      "git_blob": "48569c49617a6bd7a7b0878a47a5688894d2ab6b",
+      "path": "services/recordly-share/worker/src/media.js"
+    },
+    {
+      "git_blob": "86426eb7c26a2654c35218842f8a44b0f7070a19",
+      "path": "services/recordly-share/worker/src/mediaValidation.js"
+    },
+    {
+      "git_blob": "3adda466d81176591e62917074b154c165d6703e",
+      "path": "services/recordly-share/worker/src/moderation.js"
+    },
+    {
+      "git_blob": "4a8b09f9163759beb1416bc58596a6d1da6be340",
+      "path": "services/recordly-share/worker/src/recordingLock.js"
+    },
+    {
+      "git_blob": "a8f06dd36cdbc75a3f8f01aa4a4c1b64aee9bcf3",
+      "path": "services/recordly-share/worker/src/requestBody.js"
+    },
+    {
+      "git_blob": "98e8511bb96c42deb37f2a4e0468ef0a8bfc369d",
+      "path": "services/recordly-share/worker/src/router.js"
+    },
+    {
+      "git_blob": "dc118737deb2ae99ab94bef24e51960169a4876a",
+      "path": "services/recordly-share/worker/src/schema.js"
+    },
+    {
+      "git_blob": "1526026dbb179266a7fdf4235187c08800c51c8f",
+      "path": "services/recordly-share/worker/src/uploads.js"
+    },
+    {
+      "git_blob": "cc053a14018800efa2f7feef9bd8ba1c4a49eba9",
+      "path": "services/recordly-share/worker/src/video.js"
+    },
+    {
+      "git_blob": "8cd52b967a540b1a37e265794af3c8ff195df4ab",
+      "path": "services/recordly-share/worker/test/abuseProtection.test.js"
+    },
+    {
+      "git_blob": "b87187e6fce307b6821baf49d76489baf984bb00",
+      "path": "services/recordly-share/worker/test/api.test.js"
+    },
+    {
+      "git_blob": "598e7351f378227ec63a8b8d139041960b9020ae",
+      "path": "services/recordly-share/worker/test/cloudMcp.test.js"
+    },
+    {
+      "git_blob": "2a83bf381ae00f54c8a1c74258615645caa55c10",
+      "path": "services/recordly-share/worker/test/commentFixtures.js"
+    },
+    {
+      "git_blob": "514cf3661f9c0d4647b59f53c300392de2027a54",
+      "path": "services/recordly-share/worker/test/commentManagement.test.js"
+    },
+    {
+      "git_blob": "59deb826bfd727e86268fa211d4f67c3116be009",
+      "path": "services/recordly-share/worker/test/helpers.test.js"
+    },
+    {
+      "git_blob": "e2930b5b59f03fd56169ec6e96ebe652c1d96ede",
+      "path": "services/recordly-share/worker/test/legal.test.js"
+    },
+    {
+      "git_blob": "f26dabf97d31cb0af959c5bb21ad496609192f00",
+      "path": "services/recordly-share/worker/test/library.test.js"
+    },
+    {
+      "git_blob": "d9970be4a9c369646226ee025408aae0c4b84ba7",
+      "path": "services/recordly-share/worker/test/mediaValidation.test.js"
+    },
+    {
+      "git_blob": "5f444dfff264a50a1cf874360de5b0ed00c9afde",
+      "path": "services/recordly-share/worker/test/migration.test.js"
+    },
+    {
+      "git_blob": "fc3880f1b2513efb35914a75408486fe6a195d51",
+      "path": "services/recordly-share/worker/test/operatorTools.test.js"
+    },
+    {
+      "git_blob": "955d5bf716059693a785fa677cee16e466cd932d",
+      "path": "services/recordly-share/worker/test/serviceBoundary.test.js"
+    },
+    {
+      "git_blob": "0c4b078ebb39c9f2e9e85e72db3416f38496d139",
+      "path": "services/recordly-share/worker/vitest.config.mjs"
+    },
+    {
+      "git_blob": "55693205a9f82b8a0a81b5ffc00f5a88bf1e34a9",
+      "path": "services/recordly-share/worker/web/.env.legal.example"
+    },
+    {
+      "git_blob": "c3a58d26934c5e393e3e240026ec587efbe26079",
+      "path": "services/recordly-share/worker/web/astro.config.mjs"
+    },
+    {
+      "git_blob": "d9495291267aa6f5b67c89034478c0dc933649a4",
+      "path": "services/recordly-share/worker/web/package-lock.json"
+    },
+    {
+      "git_blob": "69ff505c959a15ee9e6df0f8da3bb97e61cf84f7",
+      "path": "services/recordly-share/worker/web/package.json"
+    },
+    {
+      "git_blob": "c672f98060af9b2c85fca704ebd5ad9a8717c1df",
+      "path": "services/recordly-share/worker/web/public/fonts/DMSans-Variable.ttf"
+    },
+    {
+      "git_blob": "441171d68ee2fcc970bd0ad894f815050ef895ae",
+      "path": "services/recordly-share/worker/web/public/fonts/OFL.txt"
+    },
+    {
+      "git_blob": "fc3c7a6734229cb577fd5e1b0e1577471990237a",
+      "path": "services/recordly-share/worker/web/public/icon-64.png"
+    },
+    {
+      "git_blob": "4207669c873ee39836de7c2b7184c2bcedb8def1",
+      "path": "services/recordly-share/worker/web/scripts/check-legal-config.mjs"
+    },
+    {
+      "git_blob": "3a44ee2f684c928c6c33efee16a79d99e4010ef9",
+      "path": "services/recordly-share/worker/web/scripts/check-legal-config.node-test.mjs"
+    },
+    {
+      "git_blob": "ed2cbecda6d6303c0c2704316ca9759fb86e50df",
+      "path": "services/recordly-share/worker/web/scripts/comment-auth.browser-test.mjs"
+    },
+    {
+      "git_blob": "608c50efd3f4011bd4d5f6418facda290ed38e64",
+      "path": "services/recordly-share/worker/web/scripts/library.browser-test.mjs"
+    },
+    {
+      "git_blob": "d7878c58fd2ab40717295f9bb3b302f37a09e67b",
+      "path": "services/recordly-share/worker/web/scripts/mobile-player.browser-test.mjs"
+    },
+    {
+      "git_blob": "445072b58f7334a654e7a27052f45946f73e8506",
+      "path": "services/recordly-share/worker/web/scripts/moderation.browser-test.mjs"
+    },
+    {
+      "git_blob": "d88e296323a8965c2cf2710513d0777deb03f8ef",
+      "path": "services/recordly-share/worker/web/scripts/viewer-content-security-policy.mjs"
+    },
+    {
+      "git_blob": "62a77b723f3e8e01d6a9f30701b34108783bd98e",
+      "path": "services/recordly-share/worker/web/src/components/CloudLibrary.tsx"
+    },
+    {
+      "git_blob": "d0c147de15e0262cf204fd7dce8906277a2140c9",
+      "path": "services/recordly-share/worker/web/src/components/CommentAccount.tsx"
+    },
+    {
+      "git_blob": "d60c2560e2d6bb2370bd8f254e48b174c190c6e6",
+      "path": "services/recordly-share/worker/web/src/components/CommentProfileName.tsx"
+    },
+    {
+      "git_blob": "ec5f2fd9e20b2d4e4b64fa0b992378f6470d529a",
+      "path": "services/recordly-share/worker/web/src/components/LibraryPage.tsx"
+    },
+    {
+      "git_blob": "16a90860d13ce413fda80c0bfc98fac971aba3a5",
+      "path": "services/recordly-share/worker/web/src/components/OwnCommentActions.tsx"
+    },
+    {
+      "git_blob": "a2d11c31a6c8fb30cd178f908f9f609c5c61b535",
+      "path": "services/recordly-share/worker/web/src/components/PagedPanel.tsx"
+    },
+    {
+      "git_blob": "c1318a0e06142d255fe2b3c52920e27abd35ddee",
+      "path": "services/recordly-share/worker/web/src/components/ShareDetails.tsx"
+    },
+    {
+      "git_blob": "4ffe6c97d1d390418869662ff45abf848649cf8a",
+      "path": "services/recordly-share/worker/web/src/components/ShareFeedback.tsx"
+    },
+    {
+      "git_blob": "e3d66f5723f161b4548fa2f92197ea6ca5636826",
+      "path": "services/recordly-share/worker/web/src/components/SharePage.tsx"
+    },
+    {
+      "git_blob": "0d880900262907ab422aa4ecf9ca829e4697f984",
+      "path": "services/recordly-share/worker/web/src/components/SharePlayer.tsx"
+    },
+    {
+      "git_blob": "d04e9ec6cec94b55127084549952fdc5594b8ccc",
+      "path": "services/recordly-share/worker/web/src/components/ShareUI.tsx"
+    },
+    {
+      "git_blob": "1212c76408fa7095c4dfafcf5cbd8fc2077249ba",
+      "path": "services/recordly-share/worker/web/src/components/SharingControls.tsx"
+    },
+    {
+      "git_blob": "d7506c3945e527a3a0774f97241b7a15638844f3",
+      "path": "services/recordly-share/worker/web/src/components/ThemeToggle.tsx"
+    },
+    {
+      "git_blob": "6558b3e56ce80aa3b8149b6d42213691c150cf31",
+      "path": "services/recordly-share/worker/web/src/components/library/LibraryCard.tsx"
+    },
+    {
+      "git_blob": "24f62b4a7a709e6f43aa1b57637c3eac958c92a8",
+      "path": "services/recordly-share/worker/web/src/layouts/Base.astro"
+    },
+    {
+      "git_blob": "7609ff7e5edff3df1257c2730af9de392c696ec3",
+      "path": "services/recordly-share/worker/web/src/layouts/Legal.astro"
+    },
+    {
+      "git_blob": "99649fe7d052aa4c0fabf05fa97e3ceb4155b9b6",
+      "path": "services/recordly-share/worker/web/src/legal/RecordlyLegalDocument.jsx"
+    },
+    {
+      "git_blob": "3c6e7e08fcedae52091b16c2bd378237721c90b7",
+      "path": "services/recordly-share/worker/web/src/legal/RecordlyLegalNavigation.jsx"
+    },
+    {
+      "git_blob": "14f6fadba5037bba9cc9ccc2c7d5cf53052c588f",
+      "path": "services/recordly-share/worker/web/src/legal/TermsOfService.jsx"
+    },
+    {
+      "git_blob": "a98e854b569f51b6838499b006d4c4344eb69ac4",
+      "path": "services/recordly-share/worker/web/src/legal/assets/dm-sans-OFL.txt"
+    },
+    {
+      "git_blob": "bf6819b0f811026ecf98d66183509b7302c0bf61",
+      "path": "services/recordly-share/worker/web/src/legal/assets/dm-sans-italic-variable.ttf"
+    },
+    {
+      "git_blob": "c672f98060af9b2c85fca704ebd5ad9a8717c1df",
+      "path": "services/recordly-share/worker/web/src/legal/assets/dm-sans-variable.ttf"
+    },
+    {
+      "git_blob": "6774e561bf8b9e8319ec8f495d8a1d92b3139f53",
+      "path": "services/recordly-share/worker/web/src/legal/assets/recordly-mark.svg"
+    },
+    {
+      "git_blob": "cee8e3dd72b089fa6e12e1cfec17cd3b33300faf",
+      "path": "services/recordly-share/worker/web/src/legal/config.ts"
+    },
+    {
+      "git_blob": "e1e4c2be0d7b364b41a04dc144e029eafa350f4c",
+      "path": "services/recordly-share/worker/web/src/legal/recordly-terms.css"
+    },
+    {
+      "git_blob": "3bbeb324fdd5a09917eeb044987c426c69067dc0",
+      "path": "services/recordly-share/worker/web/src/pages/auth/[asset].ts"
+    },
+    {
+      "git_blob": "a39b888a15723654b6e975cc0c39dea23a3af881",
+      "path": "services/recordly-share/worker/web/src/pages/billing.astro"
+    },
+    {
+      "git_blob": "bcd442b1eb89447a67add8911c9a0517f03ccf9b",
+      "path": "services/recordly-share/worker/web/src/pages/cloud-home.astro"
+    },
+    {
+      "git_blob": "cefc0fb29ac53845bf42caed05fd2e608d208dd1",
+      "path": "services/recordly-share/worker/web/src/pages/contact.astro"
+    },
+    {
+      "git_blob": "c21d0647207eebb526a2600d7048320e0c53b5aa",
+      "path": "services/recordly-share/worker/web/src/pages/embed.astro"
+    },
+    {
+      "git_blob": "7e17b6ebce22e7517ccacf2da009cd22782abb2d",
+      "path": "services/recordly-share/worker/web/src/pages/lib-login.astro"
+    },
+    {
+      "git_blob": "8fae1756d18f110e435e86a10a784c63606bf4e7",
+      "path": "services/recordly-share/worker/web/src/pages/lib.astro"
+    },
+    {
+      "git_blob": "c1aaa3dd23716d3a6f3c89516547aa5882dc4352",
+      "path": "services/recordly-share/worker/web/src/pages/privacy.astro"
+    },
+    {
+      "git_blob": "d792af9ba7f2b56dcb4eb61679cac545a34dc998",
+      "path": "services/recordly-share/worker/web/src/pages/share.astro"
+    },
+    {
+      "git_blob": "5d7c7fdf1fb3c3816cb8a901b4cf1f724e88eb46",
+      "path": "services/recordly-share/worker/web/src/pages/terms.astro"
+    },
+    {
+      "git_blob": "6d7356a8cd464de66758e23dc9087f63852f7666",
+      "path": "services/recordly-share/worker/web/src/scripts/api.ts"
+    },
+    {
+      "git_blob": "70fc2c3402fc35aabd1a4b2a02e1cf1bbfd0645f",
+      "path": "services/recordly-share/worker/web/src/scripts/cloudAuth.node-test.ts"
+    },
+    {
+      "git_blob": "15934bfc9a60b430520709ab650090a3d03cc227",
+      "path": "services/recordly-share/worker/web/src/scripts/cloudAuth.ts"
+    },
+    {
+      "git_blob": "cefae6ff4b7f549df92d2b2c05bc28ddcfe37401",
+      "path": "services/recordly-share/worker/web/src/scripts/cloudLibrary.node-test.ts"
+    },
+    {
+      "git_blob": "1fe04994331981dcfc8f4d18dd9a2b499ae8ce14",
+      "path": "services/recordly-share/worker/web/src/scripts/commentAuth.ts"
+    },
+    {
+      "git_blob": "2fd267054adf0b6072d7a3faaaea78e1cc473f68",
+      "path": "services/recordly-share/worker/web/src/scripts/commentSubmission.node-test.ts"
+    },
+    {
+      "git_blob": "f30295cda749a8d84334944b91e57f1f2097c5cc",
+      "path": "services/recordly-share/worker/web/src/scripts/library.ts"
+    },
+    {
+      "git_blob": "408081fa97e4369d11322249619c7b16f2ee9f15",
+      "path": "services/recordly-share/worker/web/src/scripts/moderation.node-test.ts"
+    },
+    {
+      "git_blob": "d76f9913474f4605670859c1d32204a8a2b49097",
+      "path": "services/recordly-share/worker/web/src/scripts/playerFullscreen.node-test.ts"
+    },
+    {
+      "git_blob": "700c011682b8ee4cfb111e2038e1cf1cd5b36136",
+      "path": "services/recordly-share/worker/web/src/scripts/playerFullscreen.ts"
+    },
+    {
+      "git_blob": "926d34005b4f8c3a533d4fa3c9d48e5c2af2243c",
+      "path": "services/recordly-share/worker/web/src/scripts/shareModel.node-test.ts"
+    },
+    {
+      "git_blob": "75398b4ad6d57fe3f5ec4cf1da5fdf60f0a09d06",
+      "path": "services/recordly-share/worker/web/src/scripts/shareModel.ts"
+    },
+    {
+      "git_blob": "b528746c7d4037b19854a8b44c789ea48c4ecd07",
+      "path": "services/recordly-share/worker/web/src/styles/global.css"
+    },
+    {
+      "git_blob": "2f84190410fae0b10d498401ba24da0c127edc4b",
+      "path": "services/recordly-share/worker/web/tsconfig.json"
+    },
+    {
+      "git_blob": "022974693708db2e0d8803906583b0841b0c56f3",
+      "path": "services/recordly-share/worker/wrangler.jsonc"
+    },
+    {
+      "git_blob": "132b7dcc4ad21ef62fc8f749be38c13d74fa224e",
+      "path": "services/recordly-share/worker/wrangler.test.jsonc"
+    },
+    {
+      "git_blob": "7a33228ff4cc0f7361499e996d23c6c79c84235a",
+      "path": "services/supabase/EMAIL_SETUP.md"
+    },
+    {
+      "git_blob": "fc02e5c5c83e43cd4d612eb6be16335c5eb07a64",
+      "path": "services/supabase/README.md"
+    },
+    {
+      "git_blob": "142112d85f19d92e97ae2e0c27bf8c56b2b3b64e",
+      "path": "services/supabase/SETUP.md"
+    },
+    {
+      "git_blob": "df08fba8f849ee3c885d612a30d57bec0e0bf5b0",
+      "path": "services/supabase/WELCOME_EMAIL.md"
+    },
+    {
+      "git_blob": "54726d672884d82904a785bf01f586628e345770",
+      "path": "services/supabase/checks/feedback-access.sql"
+    },
+    {
+      "git_blob": "656eae56bb418f8ed862fb91d18f6700220024fe",
+      "path": "services/supabase/checks/feedback-quota-access.sql"
+    },
+    {
+      "git_blob": "bbd1765e0f580bc139eeec4666921381d3270563",
+      "path": "services/supabase/config.toml"
+    },
+    {
+      "git_blob": "957f2fe0a3708305d02179d29e9d91c0aa1b4aa8",
+      "path": "services/supabase/functions/_shared/appErrorReport.ts"
+    },
+    {
+      "git_blob": "421511936a9d32756e66cf70fada9c5d251280fb",
+      "path": "services/supabase/functions/_shared/exportErrorReport.ts"
+    },
+    {
+      "git_blob": "1b06934aa7c9bc44b035263472d2c8556e1297a7",
+      "path": "services/supabase/functions/send-welcome-email/gmail.test.ts"
+    },
+    {
+      "git_blob": "cae38d47212af9aa5ad1876df93064dcd5931052",
+      "path": "services/supabase/functions/send-welcome-email/gmail.ts"
+    },
+    {
+      "git_blob": "d1aa7bf1389ae343a5eb59551f1f8c7c29ca06d5",
+      "path": "services/supabase/functions/send-welcome-email/index.ts"
+    },
+    {
+      "git_blob": "11417287bfa1bf65d0479ff0accc14f85aae5e5f",
+      "path": "services/supabase/functions/send-welcome-email/message.ts"
+    },
+    {
+      "git_blob": "3107703f491ba0e8a1d7fa9a5c717e0b7dd4860b",
+      "path": "services/supabase/functions/send-welcome-email/signature.png"
+    },
+    {
+      "git_blob": "3a9ef77a1279f243c7f0e2f9b9f081c2bab34442",
+      "path": "services/supabase/functions/submit-export-error/handler.ts"
+    },
+    {
+      "git_blob": "5fa1872cd39bb5783e58f85a11e5295e835bc188",
+      "path": "services/supabase/functions/submit-export-error/index.ts"
+    },
+    {
+      "git_blob": "1e1ac417606d899d9704f08f56b5aeafb9275aac",
+      "path": "services/supabase/functions/submit-feedback/handler.ts"
+    },
+    {
+      "git_blob": "445d878369f0e6513de17fcb94e914ea3047d988",
+      "path": "services/supabase/functions/submit-feedback/index.ts"
+    },
+    {
+      "git_blob": "b06eb78f438f44dfa1c3be6e1aba662935d63271",
+      "path": "services/supabase/functions/submit-feedback/notification.ts"
+    },
+    {
+      "git_blob": "eb93898f4f7db5bea7995dde5e3e1383c0db97a1",
+      "path": "services/supabase/functions/submit-feedback/uploads.ts"
+    },
+    {
+      "git_blob": "bfdc0fa98a5752d40170050aef91c538ff9dfe63",
+      "path": "services/supabase/migrations/202609230001_feedback.sql"
+    },
+    {
+      "git_blob": "f53eb03395a863dfe01d5cc51bac8c21bd7a08bb",
+      "path": "services/supabase/migrations/202609230002_feedback_limits.sql"
+    },
+    {
+      "git_blob": "4cf7316226c5d350a39eb7dbbcac29e337d6ce02",
+      "path": "services/supabase/migrations/202610020001_export_error_reports.sql"
+    },
+    {
+      "git_blob": "1392e759921f84ea874c5df6e2192c36f4e5bd0f",
+      "path": "services/supabase/migrations/202610030001_feedback_access.sql"
+    },
+    {
+      "git_blob": "7d8326c8fbddeb0c185f51229b4a899007692ed4",
+      "path": "services/supabase/migrations/20261023120000_app_error_report_logs.sql"
+    },
+    {
+      "git_blob": "4c22135a55a9eb9492fea1c001adcf0964e4186d",
+      "path": "services/supabase/migrations/202611070001_export_error_daily_budget.sql"
+    },
+    {
+      "git_blob": "98c57ac882f074b6fbd11666a4ed074b50ad8048",
+      "path": "services/supabase/migrations/202611220001_feedback_upload_budget.sql"
+    },
+    {
+      "git_blob": "d040ea1c4718761b51e99d0673609f42ce847338",
+      "path": "services/supabase/migrations/202611280001_feedback_reply_email.sql"
+    },
+    {
+      "git_blob": "afbe4b5a29fe99166482d5f8e3046560aba32729",
+      "path": "services/supabase/migrations/202611280002_welcome_email.sql"
+    },
+    {
+      "git_blob": "0730acce9d2175685fce5fb4c413e3219f9a6d33",
+      "path": "services/supabase/migrations/202612010001_advisor_fixes.sql"
+    },
+    {
+      "git_blob": "b1cb9476a0ff5ae8b536273b075a12eac2815542",
+      "path": "services/supabase/migrations/202612010002_advisor_followups.sql"
+    },
+    {
+      "git_blob": "9984b1d879ca3f72dd8f8d4f8ee222aae34625a0",
+      "path": "services/supabase/templates/assets/banner-dark-v1.jpg"
+    },
+    {
+      "git_blob": "31918202e6f922ce35ecf5fd4b02efa9563383fe",
+      "path": "services/supabase/templates/assets/banner-light-v1.jpg"
+    },
+    {
+      "git_blob": "3f3b8ab4116ae463ce8d384302a72afd1e0043c8",
+      "path": "services/supabase/templates/assets/recordly-mark-v1.png"
+    },
+    {
+      "git_blob": "9d2161eaf09a3120740ac9b74a82f5a318370043",
+      "path": "services/supabase/templates/catalog.json"
+    },
+    {
+      "git_blob": "1ef9b256da760dff97593c4dc74ff1d347739f1f",
+      "path": "services/supabase/templates/change-email-address.html"
+    },
+    {
+      "git_blob": "f4b97f90ba693525415041df4220f7c38455bca6",
+      "path": "services/supabase/templates/change-email-address.txt"
+    },
+    {
+      "git_blob": "9d686c63eac0a48d5a39f7731de9e9b8dad51b10",
+      "path": "services/supabase/templates/confirm-sign-up.html"
+    },
+    {
+      "git_blob": "5230bb807d4609e3a4e05cb571df8090050a5699",
+      "path": "services/supabase/templates/confirm-sign-up.txt"
+    },
+    {
+      "git_blob": "9ab5a1cb0bfbc86768c6afe039e77a6f2ffbf982",
+      "path": "services/supabase/templates/email-address-changed.html"
+    },
+    {
+      "git_blob": "c8e262019d9f62cf8f1cd649b976b9d2f6c58610",
+      "path": "services/supabase/templates/email-address-changed.txt"
+    },
+    {
+      "git_blob": "ae7685b54794d74c58014822d75252d871a0875f",
+      "path": "services/supabase/templates/invite-user.html"
+    },
+    {
+      "git_blob": "8fea5ee33653d553114978b44584be7d23a68e6c",
+      "path": "services/supabase/templates/invite-user.txt"
+    },
+    {
+      "git_blob": "e543c7bd6d380c39331496b72190ca83c4ca8c4d",
+      "path": "services/supabase/templates/magic-link.html"
+    },
+    {
+      "git_blob": "f8235d620faeb402741a2ccc66e7d5991778ed95",
+      "path": "services/supabase/templates/magic-link.txt"
+    },
+    {
+      "git_blob": "4d9960529b75643c3a219c7e3390f4e4aceb130c",
+      "path": "services/supabase/templates/mfa-method-added.html"
+    },
+    {
+      "git_blob": "aa802643ee21732f00e31f96539df25d681ee721",
+      "path": "services/supabase/templates/mfa-method-added.txt"
+    },
+    {
+      "git_blob": "adeff85cc31016708b22a8f04af398624a69d06c",
+      "path": "services/supabase/templates/mfa-method-removed.html"
+    },
+    {
+      "git_blob": "b84bbd34781bb1976ea5edb009347036d4a25401",
+      "path": "services/supabase/templates/mfa-method-removed.txt"
+    },
+    {
+      "git_blob": "b3419a5f37b0f506bc4b794652f634f09a62f84b",
+      "path": "services/supabase/templates/password-changed.html"
+    },
+    {
+      "git_blob": "e556fe10579ea349bfa861f0d1780c4dfb4db6e8",
+      "path": "services/supabase/templates/password-changed.txt"
+    },
+    {
+      "git_blob": "7369cc152f379df8861239d6ef813143a0680136",
+      "path": "services/supabase/templates/phone-number-changed.html"
+    },
+    {
+      "git_blob": "2814e5fa0e67efcdced1bdd40d34acb81f1c8651",
+      "path": "services/supabase/templates/phone-number-changed.txt"
+    },
+    {
+      "git_blob": "03f289759dd8f9f8e10a9adbf2e6382ad88751bb",
+      "path": "services/supabase/templates/reauthentication.html"
+    },
+    {
+      "git_blob": "c5e7d09437e82fb755aa73cd48a90c2441feab76",
+      "path": "services/supabase/templates/reauthentication.txt"
+    },
+    {
+      "git_blob": "3df61c1f8e21867bde9fca31123a9061a48c8dfd",
+      "path": "services/supabase/templates/reset-password.html"
+    },
+    {
+      "git_blob": "04e560e7e98bf60a674531909419d799b74f7bbb",
+      "path": "services/supabase/templates/reset-password.txt"
+    },
+    {
+      "git_blob": "7b5eb711110f35b6dcb91a1dd1adb21815bb0ef2",
+      "path": "services/supabase/templates/sign-in-method-linked.html"
+    },
+    {
+      "git_blob": "2cbb3ae1f34ca38ad4a93982051f3f4f8947914d",
+      "path": "services/supabase/templates/sign-in-method-linked.txt"
+    },
+    {
+      "git_blob": "39ca7751d82ecafdd11410f39d48ba3cd4b52193",
+      "path": "services/supabase/templates/sign-in-method-removed.html"
+    },
+    {
+      "git_blob": "0a673a67fdcff7c1c8d84cf3b4f601251c5863cd",
+      "path": "services/supabase/templates/sign-in-method-removed.txt"
+    },
+    {
+      "git_blob": "e5a636e4f4bacc7e4bd98e8b6458d9a06f4d402f",
+      "path": "services/supabase/tests/export_error_reports.sql"
+    },
+    {
+      "git_blob": "84d315097dc5d75306c8b5fca75c0fb8226690d2",
+      "path": "services/supabase/tests/feedback_limits.sql"
+    },
+    {
+      "git_blob": "78b6182155a42b704a1ef0b80348da1b2028ea2a",
+      "path": "services/supabase/tests/feedback_upload_budget.sql"
+    },
+    {
+      "git_blob": "50d21fcb8653059e539db7a543080b02acec7e44",
+      "path": "services/supabase/tests/welcome_email.sql"
+    },
+    {
+      "git_blob": "ae120913e974c69c5d17df37c3525511855b3f20",
+      "path": "src/assets/appearance/editor-dark.png"
+    },
+    {
+      "git_blob": "d93be42424e1dff29b7d01ffecd57566866e4476",
+      "path": "src/assets/appearance/editor-light.png"
+    },
+    {
+      "git_blob": "19adc1c68a07d79b344647f7448339c81492eed4",
+      "path": "src/assets/aspect-ratio/appstore.png"
+    },
+    {
+      "git_blob": "1bb6219b2d7a2448942d90d18680fd158a507ccd",
+      "path": "src/assets/aspect-ratio/dribbble.png"
+    },
+    {
+      "git_blob": "f891304eeeb9d4c5e9880a7b5dcaba58301f33f2",
+      "path": "src/assets/aspect-ratio/instagram.png"
+    },
+    {
+      "git_blob": "e47a4cc9f6067a863e9be9d19a720ccaa2c9abb2",
+      "path": "src/assets/aspect-ratio/pinterest.png"
+    },
+    {
+      "git_blob": "883d93dcacc4e615857ff08d51701e7b4d515c7b",
+      "path": "src/assets/aspect-ratio/twitter.png"
+    },
+    {
+      "git_blob": "41bc5d217e35c0ea1572ef25c78e7f2dda3fe741",
+      "path": "src/assets/cursors/bold-outline/arrow.svg"
+    },
+    {
+      "git_blob": "3f64982e74064b511dc1c01b1848c5ba2a4f64b6",
+      "path": "src/assets/cursors/bold-outline/pointer.svg"
+    },
+    {
+      "git_blob": "d302237591f7424a9ae75be8e28a8b85367782b5",
+      "path": "src/assets/cursors/community/bee/arrow.svg"
+    },
+    {
+      "git_blob": "d0e086b54ff130d21b4792678df7da5bb16621d7",
+      "path": "src/assets/cursors/community/bee/closed-hand.svg"
+    },
+    {
+      "git_blob": "86034bf4a0c6567ae27d4676b8aae42cc0692057",
+      "path": "src/assets/cursors/community/bee/crosshair.svg"
+    },
+    {
+      "git_blob": "1f58c3ab2a6cdaff2a8a8a05323c679db59e21de",
+      "path": "src/assets/cursors/community/bee/not-allowed.svg"
+    },
+    {
+      "git_blob": "a72c76dc09fc5d67962d5e586d51b95455f26d9e",
+      "path": "src/assets/cursors/community/bee/open-hand.svg"
+    },
+    {
+      "git_blob": "6023fc85ff9fefb9de49729948ffb8b2fae09bd7",
+      "path": "src/assets/cursors/community/bee/pointer.svg"
+    },
+    {
+      "git_blob": "fb33a7e19dcac61c6ae9d1037f1ca7c673db98ee",
+      "path": "src/assets/cursors/community/bee/resize-ew.svg"
+    },
+    {
+      "git_blob": "aa556eaadaa034d6517546b4fb81ff90145ba932",
+      "path": "src/assets/cursors/community/bee/resize-ns.svg"
+    },
+    {
+      "git_blob": "dcde56f05dea5df07ae2342e0881ddb123b627e1",
+      "path": "src/assets/cursors/community/bee/text.svg"
+    },
+    {
+      "git_blob": "2e92d27d713878ef58f08dcf78a55ac6749cd6a9",
+      "path": "src/assets/cursors/community/breezex/arrow.svg"
+    },
+    {
+      "git_blob": "45024b73a6d1cb76fc78f63eccbfce68ed2ca25d",
+      "path": "src/assets/cursors/community/breezex/closed-hand.svg"
+    },
+    {
+      "git_blob": "295abb6dc9c2b48db140b4e851f896f4f5b2cb5f",
+      "path": "src/assets/cursors/community/breezex/crosshair.svg"
+    },
+    {
+      "git_blob": "43224b61858bc13303081914e910074bc70117e3",
+      "path": "src/assets/cursors/community/breezex/not-allowed.svg"
+    },
+    {
+      "git_blob": "ea289157fe0268c874851e275d0d1ac5065616a4",
+      "path": "src/assets/cursors/community/breezex/open-hand.svg"
+    },
+    {
+      "git_blob": "a61ba23ec5714d7b99c3a21ae4df6c3224442511",
+      "path": "src/assets/cursors/community/breezex/pointer.svg"
+    },
+    {
+      "git_blob": "dbedfbe0530053b64d643cde3776da861cd404d5",
+      "path": "src/assets/cursors/community/breezex/resize-ew.svg"
+    },
+    {
+      "git_blob": "2c1d45b8d606c7aeb5d43c55080423a080bf65fd",
+      "path": "src/assets/cursors/community/breezex/resize-ns.svg"
+    },
+    {
+      "git_blob": "f8f14305e0cf26fca279d6dfa3df483cbe5d6391",
+      "path": "src/assets/cursors/community/breezex/text.svg"
+    },
+    {
+      "git_blob": "66cfce92fac6f03d58274be3423a861704466a98",
+      "path": "src/assets/cursors/community/catppuccin-pink/AUTHORS"
+    },
+    {
+      "git_blob": "bc49339b1b6c11e0a917017cb972a59c27dd0416",
+      "path": "src/assets/cursors/community/catppuccin-pink/arrow.svg"
+    },
+    {
+      "git_blob": "396bce3bb63fed60054572f9a45f7ee319cb62ea",
+      "path": "src/assets/cursors/community/catppuccin-pink/closed-hand.svg"
+    },
+    {
+      "git_blob": "074c5a7a789a4e74cf6084f2bef9e9c8ccf8affa",
+      "path": "src/assets/cursors/community/catppuccin-pink/crosshair.svg"
+    },
+    {
+      "git_blob": "715cdd44af9f3dbb941e79ac3cca53d298240334",
+      "path": "src/assets/cursors/community/catppuccin-pink/not-allowed.svg"
+    },
+    {
+      "git_blob": "306b4c53e04fecb70afd8c52fd07e3f65ed0a2ce",
+      "path": "src/assets/cursors/community/catppuccin-pink/open-hand.svg"
+    },
+    {
+      "git_blob": "e4982479f33241846fba7f29710cc97f50b9041a",
+      "path": "src/assets/cursors/community/catppuccin-pink/pointer.svg"
+    },
+    {
+      "git_blob": "eb9d3bf18e5e51266ad7f39c056875be2fdadb6d",
+      "path": "src/assets/cursors/community/catppuccin-pink/resize-ew.svg"
+    },
+    {
+      "git_blob": "0182dad8b25ab078a511bc416c88daa73693cb6b",
+      "path": "src/assets/cursors/community/catppuccin-pink/resize-ns.svg"
+    },
+    {
+      "git_blob": "e4236b2472683f799d992de080f580396f7ea4eb",
+      "path": "src/assets/cursors/community/catppuccin-pink/text.svg"
+    },
+    {
+      "git_blob": "f28254b9af03b50febc2cb3c5c587c7e9439c716",
+      "path": "src/assets/cursors/custom/apple-ipad-pointer.png"
+    },
+    {
+      "git_blob": "be53496b030da075da2beeb277fa9f92628b33ec",
+      "path": "src/assets/cursors/custom/minimal-cursor.svg"
+    },
+    {
+      "git_blob": "b826ed2084c6dd8d7b6ef27308b4351eab06d384",
+      "path": "src/assets/cursors/custom/touch-cursor.svg"
+    },
+    {
+      "git_blob": "fd733fa44903db3931823ecc4473015fcbbf6407",
+      "path": "src/assets/cursors/golden-gate/closedhand.svg"
+    },
+    {
+      "git_blob": "88556674a1a60476dcf93d77235418fb24d3f1d1",
+      "path": "src/assets/cursors/golden-gate/openhand.svg"
+    },
+    {
+      "git_blob": "6ff624227c717340335628a132732e2448b8149d",
+      "path": "src/assets/cursors/golden-gate/pointinghand.svg"
+    },
+    {
+      "git_blob": "d6b3ae45da0ab15ab0aa78b5bcaf918ccc8278a8",
+      "path": "src/assets/cursors/macos/beachball-1__50-50.svg"
+    },
+    {
+      "git_blob": "3dfed79151fdf644883497b7dea57a2799daca85",
+      "path": "src/assets/cursors/macos/busybutclickable-1__23-0.svg"
+    },
+    {
+      "git_blob": "e7119c0b8428c937f73f42183eedaaca7d2eab72",
+      "path": "src/assets/cursors/macos/cell-1__50-50.svg"
+    },
+    {
+      "git_blob": "12dc7d18953b8a89a2743598249b776ba93d1a7e",
+      "path": "src/assets/cursors/macos/closedhand-1__50-50.svg"
+    },
+    {
+      "git_blob": "ff27b69ec3d3c0aaa379dc7265ac4f0126d3d346",
+      "path": "src/assets/cursors/macos/contextualmenu-1__26-21.svg"
+    },
+    {
+      "git_blob": "6f7085e9806f3c52f50c730ebaa05b33faf5efe2",
+      "path": "src/assets/cursors/macos/copy-1__23-0.svg"
+    },
+    {
+      "git_blob": "5f2f55226474ea1751178af1637206e1acce6963",
+      "path": "src/assets/cursors/macos/cross-1__50-50.svg"
+    },
+    {
+      "git_blob": "4f76ba3d9d9ca39a37ea97585ce99a639d902911",
+      "path": "src/assets/cursors/macos/crosshair-1__50-50.svg"
+    },
+    {
+      "git_blob": "7b292313fc13b9ad95165049175a7c0fbdbdd3e5",
+      "path": "src/assets/cursors/macos/help-1__50-50.svg"
+    },
+    {
+      "git_blob": "557830481da710948c96a9eb5d4833c67f7dc4af",
+      "path": "src/assets/cursors/macos/ibeam-1__50-50.svg"
+    },
+    {
+      "git_blob": "7d40f01d1e3fb8ff93e5fbc0ca514833cf59c0dc",
+      "path": "src/assets/cursors/macos/ibeamstroke-1__50-50.svg"
+    },
+    {
+      "git_blob": "238e8f628597d1f5d3c918d570cd8aa0b5905531",
+      "path": "src/assets/cursors/macos/ibeamvertical-1__50-50.svg"
+    },
+    {
+      "git_blob": "bc0dd69f8ec11d602afffb403815120ad0821d0c",
+      "path": "src/assets/cursors/macos/ibeamverticalstroke-1__50-50.svg"
+    },
+    {
+      "git_blob": "1e188e7534749c42d1cbf709c7f94a868989257a",
+      "path": "src/assets/cursors/macos/makealias-1__63-29.svg"
+    },
+    {
+      "git_blob": "7e358e29f78abb65f493268f05f9fd1e23a0abd0",
+      "path": "src/assets/cursors/macos/move-1__50-50.svg"
+    },
+    {
+      "git_blob": "7ee2ef75800cb89cb4e8f24676158647a7c04ba3",
+      "path": "src/assets/cursors/macos/notallowed-1__23-0.svg"
+    },
+    {
+      "git_blob": "2afa27244edee16940a305d7465e81e0cc1444c5",
+      "path": "src/assets/cursors/macos/openhand-1__50-50.svg"
+    },
+    {
+      "git_blob": "fd4f6cb490679c8337807ef27add2c7b78afbcef",
+      "path": "src/assets/cursors/macos/pointer-1__34-24.svg"
+    },
+    {
+      "git_blob": "11ed47b777e167e0721cfb1f3ac62b1a2e515d65",
+      "path": "src/assets/cursors/macos/pointinghand-1__39-26.svg"
+    },
+    {
+      "git_blob": "86ac7db9c394cdeeaf36c2707222eefe5980b634",
+      "path": "src/assets/cursors/macos/proof-1__23-0.svg"
+    },
+    {
+      "git_blob": "9416c506e7c07373c16ab04e9821e1fad50bc239",
+      "path": "src/assets/cursors/macos/resizedown-1__50-50.svg"
+    },
+    {
+      "git_blob": "d52b7cc31738d0a5c1784286eac78b1d12671d11",
+      "path": "src/assets/cursors/macos/resizeeast-1__50-50.svg"
+    },
+    {
+      "git_blob": "4db1b5f5e25a9bb73f1422e82c33476f594d4190",
+      "path": "src/assets/cursors/macos/resizeeastwest-1__50-50.svg"
+    },
+    {
+      "git_blob": "d64ecab29ed29a800e0e5d98154e93f6be32d016",
+      "path": "src/assets/cursors/macos/resizeleft-1__50-50.svg"
+    },
+    {
+      "git_blob": "eeab5ecb9a4e72dcd701bd2a63fca34f8bb9dca0",
+      "path": "src/assets/cursors/macos/resizeleftright-1__50-50.svg"
+    },
+    {
+      "git_blob": "3a44a0bc5a93b24bcda7aa057227d2104dad5b3d",
+      "path": "src/assets/cursors/macos/resizenorth-1__50-50.svg"
+    },
+    {
+      "git_blob": "cec926f0e17605cc2c30da9cba1baf0c9d39d0bd",
+      "path": "src/assets/cursors/macos/resizenortheast-1__50-50.svg"
+    },
+    {
+      "git_blob": "a15f61a8bc1b8266fc190f9de7b9cd488b58c34c",
+      "path": "src/assets/cursors/macos/resizenortheastsouthwest-1__50-50.svg"
+    },
+    {
+      "git_blob": "40d4718bea3e0f43cd51a93cae49e10a589dee21",
+      "path": "src/assets/cursors/macos/resizenorthsouth-1__50-50.svg"
+    },
+    {
+      "git_blob": "0fb5cca6ff75d10810c270e82f97229fb8defb6c",
+      "path": "src/assets/cursors/macos/resizenorthwest-1__50-50.svg"
+    },
+    {
+      "git_blob": "dc8d3aede4e67e1400a0e38ff7beebed324cdf2d",
+      "path": "src/assets/cursors/macos/resizenorthwestsoutheast-1__50-50.svg"
+    },
+    {
+      "git_blob": "5c96c8e7dcdc7a7728648712ff999155b6e776ff",
+      "path": "src/assets/cursors/macos/resizeright-1__50-50.svg"
+    },
+    {
+      "git_blob": "19a3aade1f9bad30c6714701c852b1702dd0d5c6",
+      "path": "src/assets/cursors/macos/resizesouth-1__50-50.svg"
+    },
+    {
+      "git_blob": "121494545f3e6ba4097b10da7b0061b9c6dd2fbf",
+      "path": "src/assets/cursors/macos/resizesoutheast-1__50-50.svg"
+    },
+    {
+      "git_blob": "61616725255fb2c562a0d892107dad8a882e11c2",
+      "path": "src/assets/cursors/macos/resizesouthwest-1__50-50.svg"
+    },
+    {
+      "git_blob": "4a7b5d494238f6b32675ff02037e0b2de64ae217",
+      "path": "src/assets/cursors/macos/resizeup-1__50-50.svg"
+    },
+    {
+      "git_blob": "ac4f5b15be453e42d34c72a9ca62a803132c0eb3",
+      "path": "src/assets/cursors/macos/resizeupdown-1__50-50.svg"
+    },
+    {
+      "git_blob": "2c8b9a05a655b5fb49a2c305df738ca93dae709d",
+      "path": "src/assets/cursors/macos/resizewest-1__50-50.svg"
+    },
+    {
+      "git_blob": "5717500b0dc72e0f181eb63d9ff4ca4ea11cb4e2",
+      "path": "src/assets/cursors/macos/screenshotselection-1__50-50.svg"
+    },
+    {
+      "git_blob": "25122f5c66d9261434dbdb16e39a699dc53bd5a4",
+      "path": "src/assets/cursors/macos/screenshotwindow-1__50-50.svg"
+    },
+    {
+      "git_blob": "ed08654c476dcfd980eed8c2ec0fa32d5727ba49",
+      "path": "src/assets/cursors/macos/zoomin-1__43-43.svg"
+    },
+    {
+      "git_blob": "b54c6f0ea270a10191506bb32a5816a42cc34197",
+      "path": "src/assets/cursors/macos/zoomout-1__43-43.svg"
+    },
+    {
+      "git_blob": "53c1850c0718c8f7883531339e4b0a5695e35565",
+      "path": "src/assets/cursors/pixel-glove/arrow.png"
+    },
+    {
+      "git_blob": "5e1b2624ebbfc93a0656138f6896ba085b417add",
+      "path": "src/assets/cursors/pixel-glove/arrow.svg"
+    },
+    {
+      "git_blob": "fba10fe65f3af5c22bb9a36e134b2893d815a5cc",
+      "path": "src/assets/cursors/pixel-glove/closed-hand.png"
+    },
+    {
+      "git_blob": "7abea46e1b4f0effb00705980e57309af35e4ff1",
+      "path": "src/assets/cursors/pixel-glove/closed-hand.svg"
+    },
+    {
+      "git_blob": "c0a2bc56651084f250b1709d01642b94bd559ec3",
+      "path": "src/assets/cursors/pixel-glove/crosshair.png"
+    },
+    {
+      "git_blob": "330638e07b4f5e6386b70a1b6002ba4f443e063f",
+      "path": "src/assets/cursors/pixel-glove/crosshair.svg"
+    },
+    {
+      "git_blob": "973d67f25b9bd2b9bff996de05fff895f91772d7",
+      "path": "src/assets/cursors/pixel-glove/not-allowed.png"
+    },
+    {
+      "git_blob": "e1b9b817ac909ea100838bb3dfab72cba89d8862",
+      "path": "src/assets/cursors/pixel-glove/not-allowed.svg"
+    },
+    {
+      "git_blob": "5ced831e62f88628695f47d1e471d00c9f062242",
+      "path": "src/assets/cursors/pixel-glove/open-hand.png"
+    },
+    {
+      "git_blob": "815bd51f7c623f1e94e4732dcefa8f76f6544b9f",
+      "path": "src/assets/cursors/pixel-glove/open-hand.svg"
+    },
+    {
+      "git_blob": "53c1850c0718c8f7883531339e4b0a5695e35565",
+      "path": "src/assets/cursors/pixel-glove/pointer.png"
+    },
+    {
+      "git_blob": "5e1b2624ebbfc93a0656138f6896ba085b417add",
+      "path": "src/assets/cursors/pixel-glove/pointer.svg"
+    },
+    {
+      "git_blob": "03844ba87cd5d56ea0f20061efd5330716335728",
+      "path": "src/assets/cursors/pixel-glove/resize-ew.png"
+    },
+    {
+      "git_blob": "46f9db37efe5a963489df1c223a15f4f775b2841",
+      "path": "src/assets/cursors/pixel-glove/resize-ew.svg"
+    },
+    {
+      "git_blob": "107451dc922ca7fdd249afb22d2b91f2def61183",
+      "path": "src/assets/cursors/pixel-glove/resize-ns.png"
+    },
+    {
+      "git_blob": "411e5d8710625037c8a8004f700b64f1ab8f5a0d",
+      "path": "src/assets/cursors/pixel-glove/resize-ns.svg"
+    },
+    {
+      "git_blob": "100ef82e564f1ac5791c528c58693a7e6c3a13c2",
+      "path": "src/assets/cursors/pixel-glove/text.png"
+    },
+    {
+      "git_blob": "38e5692cf0d5887f095ed96696a2facf9207cac4",
+      "path": "src/assets/cursors/pixel-glove/text.svg"
+    },
+    {
+      "git_blob": "72f52d7e86f80abff0bc1d1eefca36bfa6d0dee2",
+      "path": "src/assets/cursors/tahoe/beachball-1__50-46.svg"
+    },
+    {
+      "git_blob": "3dfed79151fdf644883497b7dea57a2799daca85",
+      "path": "src/assets/cursors/tahoe/busybutclickable-1__23-0.svg"
+    },
+    {
+      "git_blob": "e7119c0b8428c937f73f42183eedaaca7d2eab72",
+      "path": "src/assets/cursors/tahoe/cell-1__50-50.svg"
+    },
+    {
+      "git_blob": "5bff209207872b21a46579458835c222aa28c764",
+      "path": "src/assets/cursors/tahoe/closedhand-1__50-46.svg"
+    },
+    {
+      "git_blob": "e983117a8c87c0da4294fe8787c507ac1e4b9fb2",
+      "path": "src/assets/cursors/tahoe/contextualmenu-1__12-5.svg"
+    },
+    {
+      "git_blob": "6f7085e9806f3c52f50c730ebaa05b33faf5efe2",
+      "path": "src/assets/cursors/tahoe/copy-1__23-0.svg"
+    },
+    {
+      "git_blob": "251f624fb4778f50774c70a2dcd000b239af1e04",
+      "path": "src/assets/cursors/tahoe/cross-1__50-46.svg"
+    },
+    {
+      "git_blob": "4f76ba3d9d9ca39a37ea97585ce99a639d902911",
+      "path": "src/assets/cursors/tahoe/crosshair-1__50-50.svg"
+    },
+    {
+      "git_blob": "7b292313fc13b9ad95165049175a7c0fbdbdd3e5",
+      "path": "src/assets/cursors/tahoe/help-1__50-50.svg"
+    },
+    {
+      "git_blob": "9b50370a3c5a3518f20eaf22467d0dfdd17f12e3",
+      "path": "src/assets/cursors/tahoe/ibeam-1__50-44.svg"
+    },
+    {
+      "git_blob": "2022f643d2bf3207c274e30fbbfcc9a7bd713d5b",
+      "path": "src/assets/cursors/tahoe/ibeamstroke-1__50-44.svg"
+    },
+    {
+      "git_blob": "b7e1b9bce5c86c67bc1fa390d43bc7e8b9912489",
+      "path": "src/assets/cursors/tahoe/ibeamvertical-1__50-50.svg"
+    },
+    {
+      "git_blob": "fd1b6b0e6037426c5cf8f50b6040545516a77c9d",
+      "path": "src/assets/cursors/tahoe/ibeamverticalstroke-1__50-50.svg"
+    },
+    {
+      "git_blob": "1e188e7534749c42d1cbf709c7f94a868989257a",
+      "path": "src/assets/cursors/tahoe/makealias-1__63-29.svg"
+    },
+    {
+      "git_blob": "623a1428a762fd1367858300b20b5e30322f2d8d",
+      "path": "src/assets/cursors/tahoe/move-1__50-46.svg"
+    },
+    {
+      "git_blob": "7ee2ef75800cb89cb4e8f24676158647a7c04ba3",
+      "path": "src/assets/cursors/tahoe/notallowed-1__23-0.svg"
+    },
+    {
+      "git_blob": "a4b8ff007d714648cf52d78761c26b327a8f0014",
+      "path": "src/assets/cursors/tahoe/openhand-1__55-57.svg"
+    },
+    {
+      "git_blob": "2acf2f6384622481d8c64525f96eea39ab6a8c75",
+      "path": "src/assets/cursors/tahoe/pointer-1__14-6.svg"
+    },
+    {
+      "git_blob": "5ea2bd867b1176849f902fbba5d3d606618ee311",
+      "path": "src/assets/cursors/tahoe/pointinghand-1__40-10.svg"
+    },
+    {
+      "git_blob": "86ac7db9c394cdeeaf36c2707222eefe5980b634",
+      "path": "src/assets/cursors/tahoe/proof-1__23-0.svg"
+    },
+    {
+      "git_blob": "047c1449a3fd39343a5abc4eb07b9737aa077fac",
+      "path": "src/assets/cursors/tahoe/resizedown-1__50-36.svg"
+    },
+    {
+      "git_blob": "0f88973d14558cb17cf7af2dd8123b9870f3eab7",
+      "path": "src/assets/cursors/tahoe/resizeeast-1__50-50.svg"
+    },
+    {
+      "git_blob": "e6ce73f8e316b873b9636e1312c187dc0f084458",
+      "path": "src/assets/cursors/tahoe/resizeeastwest-1__50-50.svg"
+    },
+    {
+      "git_blob": "e1294d4ffb0e9c3ecd63f93d5dc45cc84a7ad79d",
+      "path": "src/assets/cursors/tahoe/resizeleft-1__62-46.svg"
+    },
+    {
+      "git_blob": "d4bfad1992ebcfa53f05ebdb2c3340a32c7fe427",
+      "path": "src/assets/cursors/tahoe/resizeleftright-1__50-43.svg"
+    },
+    {
+      "git_blob": "fd495bd8f2a8f3f81ed90042b2c59cfcd5a0d043",
+      "path": "src/assets/cursors/tahoe/resizenorth-1__50-49.svg"
+    },
+    {
+      "git_blob": "fc17ef52b75b7ee56da17cc0e551a31fa9edd2b0",
+      "path": "src/assets/cursors/tahoe/resizenortheast-1__50-49.svg"
+    },
+    {
+      "git_blob": "b3cd9883908218cae5f29147dbcc7d8dc3608926",
+      "path": "src/assets/cursors/tahoe/resizenortheastsouthwest-1__50-46.svg"
+    },
+    {
+      "git_blob": "92332cdd096984076e3e1b60909000024752e742",
+      "path": "src/assets/cursors/tahoe/resizenorthsouth-1__50-49.svg"
+    },
+    {
+      "git_blob": "da352ddd235acf9586f487f0aab01e55790e8e50",
+      "path": "src/assets/cursors/tahoe/resizenorthwest-1__50-49.svg"
+    },
+    {
+      "git_blob": "d621a37eba5cae799a2dd77a1e42b5ef809bde36",
+      "path": "src/assets/cursors/tahoe/resizenorthwestsoutheast-1__51-46.svg"
+    },
+    {
+      "git_blob": "0451c859fe3a0b96600a16f396327515798de6ee",
+      "path": "src/assets/cursors/tahoe/resizeright-1__38-45.svg"
+    },
+    {
+      "git_blob": "06d1630b1e4fc3b8b65b72e21fb8a336bd27f873",
+      "path": "src/assets/cursors/tahoe/resizesouth-1__50-49.svg"
+    },
+    {
+      "git_blob": "79aa4ab48eb6596a89ff1be7bb315614f40a44d9",
+      "path": "src/assets/cursors/tahoe/resizesoutheast-1__50-49.svg"
+    },
+    {
+      "git_blob": "5ddb87808810376c8d92220eced734c5afe434ba",
+      "path": "src/assets/cursors/tahoe/resizesouthwest-1__50-49.svg"
+    },
+    {
+      "git_blob": "71c4ebc175532edfe89ffd550e9685ef35e8bda7",
+      "path": "src/assets/cursors/tahoe/resizeup-1__50-57.svg"
+    },
+    {
+      "git_blob": "68b44dec38af151c542ad33f88b44ff5a785e090",
+      "path": "src/assets/cursors/tahoe/resizeupdown-1__51-48.svg"
+    },
+    {
+      "git_blob": "6b3537ad51a6bbeab21203f01fde07d28b7ebd1e",
+      "path": "src/assets/cursors/tahoe/resizewest-1__50-50.svg"
+    },
+    {
+      "git_blob": "5717500b0dc72e0f181eb63d9ff4ca4ea11cb4e2",
+      "path": "src/assets/cursors/tahoe/screenshotselection-1__50-50.svg"
+    },
+    {
+      "git_blob": "25122f5c66d9261434dbdb16e39a699dc53bd5a4",
+      "path": "src/assets/cursors/tahoe/screenshotwindow-1__50-50.svg"
+    },
+    {
+      "git_blob": "7a026cbb89f01addbb70061bc0fe0fd918f8c9a0",
+      "path": "src/assets/cursors/tahoe/zoomin-1__42-39.svg"
+    },
+    {
+      "git_blob": "d220d21f5b1a034d22e1103908c90e79a02b65a3",
+      "path": "src/assets/cursors/tahoe/zoomout-1__43-39.svg"
+    },
+    {
+      "git_blob": "f17b158973b888ba5d9f03795411b1501b063a40",
+      "path": "src/assets/cursors/windows11/arrow__31-22.svg"
+    },
+    {
+      "git_blob": "7e49badcdde675368971ff5b976b1f10ca85b6e0",
+      "path": "src/assets/cursors/windows11/block__50-50.svg"
+    },
+    {
+      "git_blob": "c47a7ae10873278e23b9a6c7a0eb41bd683affa0",
+      "path": "src/assets/cursors/windows11/busy__50-50.svg"
+    },
+    {
+      "git_blob": "5e0d5e52494ca3c8959196a471b31dce0103c026",
+      "path": "src/assets/cursors/windows11/cross__50-50.svg"
+    },
+    {
+      "git_blob": "7408fdfe2416d7e64b16723c2794cc24db36c108",
+      "path": "src/assets/cursors/windows11/grab__50-50.svg"
+    },
+    {
+      "git_blob": "c338b955b2c0a3df62221559dd8971f2934b012c",
+      "path": "src/assets/cursors/windows11/grabbing__50-50.svg"
+    },
+    {
+      "git_blob": "d7a4ebb51567ad78b873b19e1ed571cbe216d858",
+      "path": "src/assets/cursors/windows11/help__31-22.svg"
+    },
+    {
+      "git_blob": "459ebcb9d5f6f995560605ff160d42ca8fdff303",
+      "path": "src/assets/cursors/windows11/move__51-51.svg"
+    },
+    {
+      "git_blob": "bc05a6a322d0f6f95c26833c1e584322b04d9730",
+      "path": "src/assets/cursors/windows11/pen__19-19.svg"
+    },
+    {
+      "git_blob": "f4fded619b58d0b65894b7f5f452ecf681bc3ba6",
+      "path": "src/assets/cursors/windows11/person__50-50.svg"
+    },
+    {
+      "git_blob": "f7242aec7ec2f43ccbb911d9134be563cf09893a",
+      "path": "src/assets/cursors/windows11/pin__75-97.svg"
+    },
+    {
+      "git_blob": "42e241f79be8d60cf45471bc5bbed5469f2438a6",
+      "path": "src/assets/cursors/windows11/pointer__54-35.svg"
+    },
+    {
+      "git_blob": "ebd706fc58bff999e5c2bd08d8e6cbbc82d58f52",
+      "path": "src/assets/cursors/windows11/resize-diagonal-backslash__50-50.svg"
+    },
+    {
+      "git_blob": "2119d5fa87d890365e929775c59f80c6d9c2d470",
+      "path": "src/assets/cursors/windows11/resize-diagonal-slash__50-50.svg"
+    },
+    {
+      "git_blob": "25cde2eeef9f33aba6291711a9022c95d684a7c2",
+      "path": "src/assets/cursors/windows11/resize-horizontal__51-49.svg"
+    },
+    {
+      "git_blob": "73149d2e3a78e5ca520dbfd1c2527a7eab9f2ae6",
+      "path": "src/assets/cursors/windows11/resize-vertical__48-50.svg"
+    },
+    {
+      "git_blob": "bf38ba24d08074c3519bb61a11628a00572fb2d0",
+      "path": "src/assets/cursors/windows11/text__50-50.svg"
+    },
+    {
+      "git_blob": "f87afc9d6be6512cb0a8ed82ee04572d17eea500",
+      "path": "src/assets/cursors/windows11/up__49-21.svg"
+    },
+    {
+      "git_blob": "cb00c79efc12a679580b41d6fa2f6d919fc204de",
+      "path": "src/assets/cursors/windows11/wait__50-50.svg"
+    },
+    {
+      "git_blob": "b0535098316e9f0612f7da2c62789ec2987f4ac6",
+      "path": "src/assets/cursors/windows11/zoom-in__44-44.svg"
+    },
+    {
+      "git_blob": "5bfec5cbae827c8a5675de246d5c5c36d73cfb08",
+      "path": "src/assets/cursors/windows11/zoom-out__44-44.svg"
+    },
+    {
+      "git_blob": "bf6819b0f811026ecf98d66183509b7302c0bf61",
+      "path": "src/assets/fonts/dm-sans/DMSans-Italic-Variable.ttf"
+    },
+    {
+      "git_blob": "c672f98060af9b2c85fca704ebd5ad9a8717c1df",
+      "path": "src/assets/fonts/dm-sans/DMSans-Variable.ttf"
+    },
+    {
+      "git_blob": "5a8d3e72ad7ffb62af3b146e1b1f54ab5813a212",
+      "path": "src/assets/fonts/inter/Inter-Variable.woff2"
+    },
+    {
+      "git_blob": "a5ec72a2a33c4694b0affba85325e51f115f7ba7",
+      "path": "src/assets/fonts/tiktok-sans/TikTokSans-Variable.ttf"
+    },
+    {
+      "git_blob": "18ccb5290dc0e1423986e7be0735e3a52f7468b9",
+      "path": "src/assets/liquid-glass/displacement.png"
+    },
+    {
+      "git_blob": "8e0e0f15c01fd50bca7314def56b275971fd3dee",
+      "path": "src/assets/react.svg"
+    },
+    {
+      "git_blob": "bbaa090f6f01efe6b7c4ed9c27329bf61dd2b611",
+      "path": "src/components/billing/LegalLinks.test.tsx"
+    },
+    {
+      "git_blob": "45d9940e2c074680e88ac190e38354dd56cc1c7b",
+      "path": "src/components/feedback/FeedbackDialog.tsx"
+    },
+    {
+      "git_blob": "c6f673f3871beefd5ea8efb2dbf92e8cf24092c4",
+      "path": "src/components/video-editor/audio.test.ts"
+    },
+    {
+      "git_blob": "6a9693974747720bd86e179440c2aafe13d1307f",
+      "path": "src/components/video-editor/autoCaptionSource.test.ts"
+    },
+    {
+      "git_blob": "62dbfed22f83dcea17c13178baa39b24fb04aa71",
+      "path": "src/components/video-editor/cloud/useCloudShareCapacity.ts"
+    },
+    {
+      "git_blob": "1600c582480cf0867e488d8212c7ebd993cd59ed",
+      "path": "src/components/video-editor/cloud/useCloudShareController.ts"
+    },
+    {
+      "git_blob": "f51347fd60f13bda981002c5587074c08c49178d",
+      "path": "src/components/video-editor/dashboard/projectThumbnailUrl.test.ts"
+    },
+    {
+      "git_blob": "a6bf1d773490ca23f464a37bab988b89889e1e59",
+      "path": "src/components/video-editor/dashboard/useRawLibrary.ts"
+    },
+    {
+      "git_blob": "2950944e91cfe5a7f229d05f3262d51c446f890e",
+      "path": "src/components/video-editor/editorPreferences.test.ts"
+    },
+    {
+      "git_blob": "daca77643220f97541118603b461f5790b7f7f27",
+      "path": "src/components/video-editor/projectDirtyState.test.ts"
+    },
+    {
+      "git_blob": "ff20a54a00a747befd816b1a2a5336ed80e3888c",
+      "path": "src/components/video-editor/projectMediaPaths.ts"
+    },
+    {
+      "git_blob": "1a07dcf39003511748bb2fd4c04dd1f084a90165",
+      "path": "src/components/video-editor/projectPersistence.test.ts"
+    },
+    {
+      "git_blob": "6e9084be1c11dbccc4e41bec412bde9fd9cdd224",
+      "path": "src/hooks/recordingFileWriter.test.ts"
+    },
+    {
+      "git_blob": "b78513babd39da0ebcc5da011bcc741843380e36",
+      "path": "src/lib/assetPath.test.ts"
+    },
+    {
+      "git_blob": "3ff8943a0ec3dda0a13c23c89ab22fbc7715c984",
+      "path": "src/lib/auth/authDiagnostics.test.ts"
+    },
+    {
+      "git_blob": "3c3a25c90e4709b7198a16b8ea8bd37559587024",
+      "path": "src/lib/auth/cloudAuthProtection.test.ts"
+    },
+    {
+      "git_blob": "44f661b2631a0cb838626dca64951689aee7a511",
+      "path": "src/lib/auth/recordlyAuth.test.ts"
+    },
+    {
+      "git_blob": "797a731c8cec6756b054bfed9e7085f59e320516",
+      "path": "src/lib/auth/recordlyAuth.ts"
+    },
+    {
+      "git_blob": "c89ea32bb86ebf5ca8e7d297e0973fb88b6d33a5",
+      "path": "src/lib/auth/recoverBillingSession.ts"
+    },
+    {
+      "git_blob": "3437829a9ff51a3c6f74b81b0b0dc7c3a23c6517",
+      "path": "src/lib/auth/signupConsentTransport.test.ts"
+    },
+    {
+      "git_blob": "cf38c9dbe52377de415deadcf98e0637267d2d28",
+      "path": "src/lib/auth/signupConsentTransport.ts"
+    },
+    {
+      "git_blob": "7487765f9ada50bf0a1e0eece02e3491a8fd120e",
+      "path": "src/lib/desktopWallpaper.test.ts"
+    },
+    {
+      "git_blob": "aea781fd57bda35a9883b7c4a824d0f8d4ff152d",
+      "path": "src/lib/exporter/modernVideoExporter.nativeStaticLayout.test.ts"
+    },
+    {
+      "git_blob": "aa28f1d6fcbe87bced601f5a116be1c7a265a78e",
+      "path": "src/lib/exporter/sourceAudioFallback.test.ts"
+    },
+    {
+      "git_blob": "18d55d659a7c1e6b818792df1c6ca51a0b88fb3a",
+      "path": "src/lib/feedback/diagnosticRedaction.test.ts"
+    },
+    {
+      "git_blob": "2b64e3e29f7ae470e00c7a3cf4368fe9d6b1d2f0",
+      "path": "src/lib/feedback/diagnostics.test.ts"
+    },
+    {
+      "git_blob": "143b2d057ac420d2eea65ba6ef6cac86492475a0",
+      "path": "src/lib/feedback/exportDiagnostics.test.ts"
+    },
+    {
+      "git_blob": "b083012e55546088f6efb7e7b32d74f3ad69766e",
+      "path": "src/lib/feedback/exportErrorReporting.test.ts"
+    },
+    {
+      "git_blob": "95e9c03bb9e3563c346cb275544cdf72e653c796",
+      "path": "tests/ui/account-settings.spec.ts"
+    },
+    {
+      "git_blob": "c87514eea64c19791f816ad25ecd7162a0adfb0b",
+      "path": "tests/ui/auth.ts"
+    },
+    {
+      "git_blob": "c902d389c5785312cbc4c38a3cbc49de7c1ae413",
+      "path": "tests/ui/bridge.ts"
+    },
+    {
+      "git_blob": "f4f3b5639ae12e835f72595523be84a85d699aa4",
+      "path": "tests/ui/capture-picker.spec.ts"
+    },
+    {
+      "git_blob": "96a616642513a9dc81f69ffe5eb3d1e5e511a1c0",
+      "path": "tests/ui/export-error-report.tsx"
+    },
+    {
+      "git_blob": "20f3d86a1f55a8215b11aaa9ca204540434eef3c",
+      "path": "tests/ui/feedback.spec.ts"
+    },
+    {
+      "git_blob": "74717b1d601d76182efb811fd908f6b8dc9ceec5",
+      "path": "tests/ui/fixtures/background.webm"
+    },
+    {
+      "git_blob": "a951366f8c441626a3d7d4f8bd6d54fe1bf1edaf",
+      "path": "tests/ui/fixtures/filmstrip.mp4"
+    },
+    {
+      "git_blob": "0a0a155858f05c396263f648f39c255671563621",
+      "path": "tests/ui/fixtures/preview.mp4"
+    },
+    {
+      "git_blob": "e2100de6d59d2e369380306b5cc1a12c8d03cf32",
+      "path": "tests/ui/fixtures/recording-thumbnail.jpg"
+    },
+    {
+      "git_blob": "03f4f319ae7a20c098d1d0bc413caaeec0011119",
+      "path": "tests/ui/fixtures/wallpaper.heic"
+    },
+    {
+      "git_blob": "3bce687c0929ebb93b9907683bb710787b43a8dd",
+      "path": "tests/ui/home-crash-report.spec.ts"
+    },
+    {
+      "git_blob": "70f8720714dca5bf4b2b89e2f05a7e3f7eacdacc",
+      "path": "tests/ui/settings-fixed-sidebar.spec.ts"
+    },
+    {
+      "git_blob": "005796830f70f212440f93449770b310b04a63de",
+      "path": "tests/ui/thumbnail-duration.spec.ts"
+    },
+    {
+      "git_blob": "8e28319e223f5bb9b5fb6554ffcebf9d5baa5ecd",
+      "path": "tests/ui/wallpaper.spec.ts"
+    }
+  ]
+}
