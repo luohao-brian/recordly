@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+umask 077
+app="/Applications/Recordly.app/Contents"
+exec /usr/bin/env -i HOME="$HOME" USER="${USER:-$(id -un)}" PATH="/usr/bin:/bin:/usr/sbin:/sbin" TMPDIR="${TMPDIR:-/tmp}" LANG=zh_CN.UTF-8 ELECTRON_RUN_AS_NODE=1 "$app/MacOS/Recordly" "$app/Resources/recordly-mcp/cli.mjs" "$HOME/Library/Application Support/RecordlyDesktop/mcp" "$@"
