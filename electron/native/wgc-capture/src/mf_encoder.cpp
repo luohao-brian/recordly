@@ -452,11 +452,13 @@ bool MFEncoder::processSlot(size_t index) {
     const auto& slot = slots_[index];
     const int64_t timestampHns = slot.timestampHns;
 
-    if (slot.receipt) {
+    {
         std::lock_guard<std::mutex> lock(mutex_);
-        // A live frame may have landed while a failed cached frame waited for a retry.
-        // Do not write the retry behind that newer timestamp.
-        if (timestampHns <= lastCommittedTimestampHns_) return true;
+        // WGC can repeat a timestamp even on live input. The MP4 sink can
+        // discard one of two encoded pictures at that time, breaking H.264
+        // references until the next keyframe. Coalesce before encoding and
+        // before counting a write, just as for a stale Resume retry.
+        if (!isNewVideoTimestamp(timestampHns, lastCommittedTimestampHns_)) return true;
     }
     if (!mapAndConvertStaging(slot.texture.Get())) {
         droppedFrames_.fetch_add(1);

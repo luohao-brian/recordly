@@ -22,6 +22,17 @@ it.skipIf(process.platform === "win32")(
 
 int main() {
     constexpr int64_t frame = 10000000LL / 60;
+    // A virtual display may deliver two live frames at one clock tick.
+    // A late resume retry must not replace a newer frame or move the clock.
+    int64_t last = -1;
+    int committed = 0;
+    for (int64_t t : {0, 156250, 156250, 312500, 156250, 468750, 468750}) {
+        if (!isNewVideoTimestamp(t, last)) continue;
+        last = t;
+        ++committed;
+    }
+    assert(committed == 4 && last == 468750);
+    assert(isNewVideoTimestamp(last + 1, last));
     assert(planFramePadding(-1, 10000000).durationHns == 0);
     assert(planFramePadding(frame, 0).durationHns == 0);
     assert(planFramePadding(frame, frame).durationHns == 0);

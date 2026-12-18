@@ -7,6 +7,11 @@ struct FramePadding {
     int64_t durationHns;
 };
 
+// Both live WGC frames and cached frames on Resume share one presentation clock.
+inline constexpr bool isNewVideoTimestamp(int64_t timestampHns, int64_t lastCommittedHns) {
+    return timestampHns > lastCommittedHns;
+}
+
 // The next sample starts at the end of the last successfully submitted sample.
 // Preserve the entire uncovered interval without generating per-frame work.
 inline FramePadding planFramePadding(
