@@ -29,6 +29,10 @@ description: 使用本机或云电脑上的 Recordly 录制指定应用窗口，
 3. 在同一 MCP 会话中调用 `start_recording`，传 id、唯一工程名 title、`background:false` 和 maxSeconds。记下 recordingId，调用 `recording_status` 后用该编号 `stop_recording`。客户端中断后只可用相同编号核验最近一次完成回执，再按需 `recover_recording`。
 4. CLI 可使用 `recordly record 12 -` 从标准输入读一份 UTF-8 JSON，如 `{"id":"替换为已核验的窗口编号","title":"演示一","background":false}`。在 PowerShell 中注意管道的 UTF-8 编码。录完后核验时长、画面和轨迹。设备和捕获后端决定是否有独立的指针事件。
 
+Windows 按窗口范围裁切显示器时，遮挡物也可能进入画面。带时限和工程名的窗口命令会在录制期间隐藏控制条，通过 `recording_status` 检查状态，用 `stop_recording` 提前结束。手动录制仍显示控制条。
+
+拿到回执后，先用 `inspect_project` 核对工程版本、片段、`zooms` 和 `cursorClickEffect`。首次保存会等编辑器处理轨迹和自动缩放设置。默认点击效果为 `ripple`。Linux 原片已含系统指针时，`showCursor: false` 只关闭额外的指针图层，仍可显示波纹。验收默认效果时直接导出原工程，再在副本上关闭波纹对照。手动指定镜头或重新运行自动缩放会改变验收结果。
+
 ### macOS
 
 1. 用户指定应用后，按实际显示名查询，如 `recordly call list_windows '{"application":"示例应用","background":true}'`。核对窗口标题、PID、ID 与内容，避免录入私人材料。多个匹配无法区分时先确认。默认关闭麦克风、系统音频、摄像头。

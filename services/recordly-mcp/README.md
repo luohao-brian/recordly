@@ -53,6 +53,10 @@ Open the recording toolbar and check `native_recording_status`. The launcher is 
 2. Pass its opaque string `id`, a new project `title` and `maxSeconds` to `start_recording`. Microphone and system audio default to off and must match the toolbar. Leave the camera off. For a timed CLI take send this JSON to `recordly record 12 -`.
 3. Use the returned recordingId for `recording_status` and `stop_recording`. After a disconnect, `recover_recording` can use the latest matching desktop receipt. Verify the file and check for cursor events before planning automatic zooms.
 
+Windows can capture a display crop, including anything covering the selected window. For a timed, named window command the toolbar hides during capture. Monitor the recording by ID and stop it through the same session or let the timer stop it. Manual recordings keep the toolbar.
+
+The editor waits for the initial clip, cursor data and automatic zoom decision before publishing the first project revision. Inspect that revision before making edits. Named window projects start with click ripples. If the source already contains the OS pointer, `showCursor: false` suppresses the extra pointer sprite while click effects still render. To check the defaults, export the original first and compare it with a copy that changes only `cursorClickEffect` to `none`.
+
 A display or Wayland portal selection requires the explicit native workflow. Window IDs cannot select displays. Only macOS provides the separate background window helper.
 
 ## Foreground window input on macOS
