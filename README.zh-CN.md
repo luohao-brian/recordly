@@ -19,7 +19,7 @@
 1. 用 `recordly record 6 -` 从标准输入读取 UTF-8 的窗口参数，核对工程和原片都已保存。用 `check_video` 检查时长、画面和音轨。
 2. 在同一个 MCP 会话内，依次用 `list_windows`、`start_recording`、`recording_status`、`stop_recording` 录制约 40 秒。查询和开始都指定 `background: false`。让目标窗口保持在前台，依次单击三个按钮，每次间隔至少四秒。
 3. 检查按钮状态、光标轨迹中三组按下与松开事件、工程中的镜头及其焦点。用 `inspect_project` 读取已保存的工程。需要生成镜头时，在副本中使用 `edit_timeline` 的 `auto_zoom`，避免覆盖手动镜头。
-4. 先核对 `cursorClickEffect`。桌面录制沿用编辑器设置。需要波纹时，给 `save_edited_copy` 传入原工程的 `name`、刚读取的 `revision`、新 `title` 和 `changes` 值 `{"showCursor":true,"cursorClickEffect":"ripple","cursorClickBounce":0}`。核对副本沿用原片、保留了缩放时间与焦点，原工程版本未变。
+4. 先播放原片，确认是否已录入系统箭头。桌面录制沿用编辑器的点击效果设置。需要波纹时，给 `save_edited_copy` 传入原工程的 `name`、刚读取的 `revision`、新 `title` 和 `changes` 值 `{"showCursor":false,"cursorClickEffect":"ripple","cursorClickBounce":0}`。原片已带箭头时保持 `showCursor: false`，只叠加波纹。原片没有箭头时改为 `true`，用轨迹绘制光标。核对副本沿用原片、保留了缩放时间与焦点，原工程版本未变。
 5. 分别打开两个工程，等 `get_editor_state` 返回 `ready` 后，使用各自的实时版本调用 `export_mp4`。按相同设置导出并用 `check_video` 核对成片。原生比例下，1080p 档的长边为 1920 像素，短边等比例向下取偶数。对照点击前后的画面，确认焦点、波纹出现和消退的时机。
 
 完整构建、同步与发布说明见 [项目首页](README.md)。

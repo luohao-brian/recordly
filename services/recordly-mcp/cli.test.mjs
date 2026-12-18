@@ -83,17 +83,21 @@ test("CLI UTF-8 stdin can add ripples to a copy without losing native auto zooms
 		return JSON.parse((await result).stdout);
 	};
 	const { revision } = await call("inspect_project", { name });
-	const copy = await call("save_edited_copy", {
-		name,
-		revision,
-		title: "点击波纹",
-		changes: { showCursor: true, cursorClickEffect: "ripple", cursorClickBounce: 0 },
-	});
-	assert.equal(copy.name, "点击波纹.recordly");
-	const updated = JSON.parse(await readFile(join(dir, copy.name), "utf8"));
-	assert.equal(updated.videoPath, join(dir, "window.mp4"));
-	assert.equal(updated.editor.cursorClickEffect, "ripple");
-	assert.equal(updated.editor.cursorClickBounce, 0);
-	assert.deepEqual(updated.editor.zoomRegions, zoomRegions);
+	for (const showCursor of [false, true]) {
+		const title = showCursor ? "叠加指针和波纹" : "仅叠加波纹";
+		const copy = await call("save_edited_copy", {
+			name,
+			revision,
+			title,
+			changes: { showCursor, cursorClickEffect: "ripple", cursorClickBounce: 0 },
+		});
+		assert.equal(copy.name, title + ".recordly");
+		const updated = JSON.parse(await readFile(join(dir, copy.name), "utf8"));
+		assert.equal(updated.videoPath, join(dir, "window.mp4"));
+		assert.equal(updated.editor.showCursor, showCursor);
+		assert.equal(updated.editor.cursorClickEffect, "ripple");
+		assert.equal(updated.editor.cursorClickBounce, 0);
+		assert.deepEqual(updated.editor.zoomRegions, zoomRegions);
+	}
 	assert.equal(await readFile(join(dir, name), "utf8"), original);
 });
