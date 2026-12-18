@@ -1,3 +1,4 @@
+import { editorEndpoint } from "../../electron/local/agentBridge.ts";
 import { createHash, randomUUID as makeToken } from "node:crypto";
 import assert from "node:assert/strict";
 import { mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
@@ -15,7 +16,7 @@ async function grantedClient(client, dir) {
 		env: {
 			RECORDLY_AGENT_DIR: dir,
 			RECORDLY_AGENT_TOKEN: token,
-			RECORDLY_EDITOR_SOCKET: join(dir, "editor.sock"),
+			RECORDLY_EDITOR_SOCKET: editorEndpoint(dir),
 			RECORDLY_FFMPEG: "/testing/ffmpeg",
 		},
 	};
@@ -211,7 +212,7 @@ test(
 		const { createServer } = await import("node:net");
 		const { randomUUID } = await import("node:crypto");
 		const dir = await mkdtemp("/tmp/recordly-live-");
-		const socket = join(dir, "editor.sock");
+		const socket = editorEndpoint(dir);
 		const revision = randomUUID();
 		const requests = [];
 		const server = createServer((client) => {

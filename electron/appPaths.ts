@@ -50,6 +50,6 @@ export const USER_DATA_PATH = app.getPath("userData");
 // uninstall. A user's saved custom recording directory still takes precedence.
 export const RECORDINGS_DIR = process.windowsStore
 	? path.join(app.getPath("videos"), "Recordly")
-	: app.isPackaged && process.platform === "darwin"
+	: app.isPackaged && (process.platform === "darwin" || process.env.RECORDLY_LOCAL_BUILD === "1")
 		? libraryPaths(app.getPath("home"), app.getPath("appData"), true).media
 		: path.join(USER_DATA_PATH, "recordings");

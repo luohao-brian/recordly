@@ -34,7 +34,7 @@ export function registerEditorAgent(
 	const dir = path.join(app.getPath("userData"), "mcp");
 	let pending: { id: string; sender: WebContents; socket: Socket } | undefined;
 	const connections = agentConnections(dir, () => listen());
-	const { socketPath, media } = connections;
+	const { socketPath } = connections;
 	const mounted = new WeakSet<WebContents>();
 	const hidden = new WeakMap<BrowserWindow, string>();
 	ipcMain.on("agent-ready", (event) => {
@@ -133,7 +133,8 @@ export function registerEditorAgent(
 					if (
 						!stat.isFile() ||
 						stat.nlink !== 1 ||
-						path.dirname(await realpath(file)) !== (await realpath(media)) ||
+						path.dirname(await realpath(file)) !==
+							(await realpath(path.dirname(library))) ||
 						!/[.](mp4|mov|webm|mp3|m4a|wav)$/i.test(file)
 					)
 						return fail("Invalid media file");

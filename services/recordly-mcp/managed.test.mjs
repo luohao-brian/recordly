@@ -1,3 +1,4 @@
+import { editorEndpoint } from "../../electron/local/agentBridge.ts";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -14,10 +15,7 @@ test("managed stdio routes capture controls over the platform transport", async 
 	await mkdir(media);
 	const token = randomUUID(),
 		hash = createHash("sha256").update(token).digest("hex");
-	const socket =
-		process.platform === "win32"
-			? "\\\\.\\pipe\\recordly-test-" + randomUUID()
-			: join(dir, "editor.sock");
+	const socket = editorEndpoint(dir);
 	const received = [];
 	const server = createServer((conn) => {
 		let buf = "";

@@ -1,4 +1,6 @@
+import { editorEndpoint } from "../../electron/local/agentBridge.ts";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -27,7 +29,7 @@ test("managed client filters permissions and checks revocation between calls", a
 		env: {
 			RECORDLY_AGENT_DIR: dir,
 			RECORDLY_AGENT_TOKEN: token,
-			RECORDLY_EDITOR_SOCKET: join(dir, "editor.sock"),
+			RECORDLY_EDITOR_SOCKET: editorEndpoint(dir),
 			RECORDLY_FFMPEG: "/fixture/ffmpeg",
 		},
 	};
@@ -36,6 +38,19 @@ test("managed client filters permissions and checks revocation between calls", a
 			join(dir, "clients.json"),
 			JSON.stringify(scope ? { other: { hash, scope, connection } } : {}),
 		);
+	// A grant with a valid token and matching environment still cannot redirect
+	// the only outgoing editor connection to another profile.
+	const original = connection.env.RECORDLY_EDITOR_SOCKET;
+	connection.env.RECORDLY_EDITOR_SOCKET = editorEndpoint(dir + "-other");
+	await set("local");
+	const denied = spawnSync(connection.command, connection.args, {
+		env: { ...process.env, ...connection.env },
+		encoding: "utf8",
+		timeout: 8000,
+	});
+	assert.equal(denied.status, 1);
+	assert.match(denied.stderr, /未获本机授权/);
+	connection.env.RECORDLY_EDITOR_SOCKET = original;
 	for (const scope of ["read", "edit", "capture", "local", "frames", "export"]) {
 		await set(scope);
 		const client = new Client({ name: "test", version: "1" });
@@ -77,7 +92,6 @@ test("managed client filters permissions and checks revocation between calls", a
 });
 
 test("standalone servers require a desktop grant", async () => {
-	const { spawnSync } = await import("node:child_process");
 	const result = spawnSync(
 		process.execPath,
 		[join(import.meta.dirname, "server.mjs"), tmpdir()],

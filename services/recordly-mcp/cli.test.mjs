@@ -1,3 +1,4 @@
+import { editorEndpoint } from "../../electron/local/agentBridge.ts";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -23,7 +24,7 @@ test("CLI discovery, read-only calls, stdio serving and revocation", async (t) =
 			env: {
 				RECORDLY_AGENT_TOKEN: token,
 				RECORDLY_AGENT_DIR: dir,
-				RECORDLY_EDITOR_SOCKET: join(dir, "editor.sock"),
+				RECORDLY_EDITOR_SOCKET: editorEndpoint(dir),
 				RECORDLY_FFMPEG: "/testing/ffmpeg",
 			},
 		},

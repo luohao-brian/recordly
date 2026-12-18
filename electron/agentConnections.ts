@@ -12,7 +12,7 @@ import type {
 	Connection,
 	Scope,
 } from "../src/shared/editorAgent";
-import { libraryPaths } from "./local/storage";
+import { editorEndpoint } from "./local/agentBridge";
 import { getFfmpegBinaryPath } from "./ipc/ffmpeg/binary";
 import { getProjectsDir } from "./ipc/project/manager";
 
@@ -143,18 +143,17 @@ export function cliCommand(command: string, cli: string, dir: string, packaged: 
 	);
 }
 export function agentConnections(dir: string, listen: () => Promise<void>) {
-	const { media } = libraryPaths(app.getPath("home"), app.getPath("appData"), app.isPackaged);
-	const socketPath =
-		process.platform === "win32"
-			? "\\\\.\\pipe\\recordly-mcp-" + hash(dir).slice(0, 16)
-			: path.join(dir, "editor.sock");
+	const socketPath = editorEndpoint(dir);
 	const runtime = app.isPackaged
 		? path.join(process.resourcesPath, "recordly-mcp")
 		: path.join(dir, "runtime");
 	const registry = path.join(dir, "clients.json");
 	const home = app.getPath("home");
 	const launcher = (client: AgentClient): Launcher => ({
-		command: path.join(home, ".local", "bin", "recordly"),
+		command:
+			process.platform === "win32"
+				? path.join(app.getPath("appData"), "npm", "recordly.exe")
+				: path.join(home, ".local", "bin", "recordly"),
 		args: ["serve", client],
 	});
 	const files = {
@@ -249,7 +248,8 @@ export function agentConnections(dir: string, listen: () => Promise<void>) {
 			if (scope === "capture" && !captureSupported) throw Error("Unavailable");
 			const command = app.isPackaged ? process.execPath : process.env.npm_node_execpath;
 			if (!command) throw Error("Start with npm run dev");
-			await mkdir(media, { recursive: true });
+			// Resolve both paths from the same user-selected recording directory.
+			const projects = await getProjectsDir();
 			if (!app.isPackaged)
 				await execute(
 					command,
@@ -269,8 +269,8 @@ export function agentConnections(dir: string, listen: () => Promise<void>) {
 				command,
 				args: [
 					path.join(runtime, "server.mjs"),
-					await getProjectsDir(),
-					media,
+					projects,
+					path.dirname(projects),
 					...(captureSupported ? ["--capture"] : []),
 				],
 				env,
@@ -285,7 +285,7 @@ export function agentConnections(dir: string, listen: () => Promise<void>) {
 		}
 		if (file) {
 			if (next && !(await lstat(runner.command)).isFile())
-				throw new ConfigConflict("请先安装 ~/.local/bin/recordly 启动器。");
+				throw new ConfigConflict("请先运行本机版安装程序，安装 Recordly 命令行启动器。");
 			const original = await read(file);
 			const content = updateConfig(client, original, previous && runner, next && runner);
 			if (original !== content && (next || original)) await replace(file, original, content);
@@ -331,7 +331,6 @@ export function agentConnections(dir: string, listen: () => Promise<void>) {
 	return {
 		init,
 		settings,
-		media,
 		socketPath,
 		scopeFor: (token: string) =>
 			Object.values(grants).find((g) => g.hash === hash(token))?.scope,

@@ -1,3 +1,4 @@
+import { editorEndpoint } from "../../electron/local/agentBridge.ts";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -56,7 +57,7 @@ export async function accessLevel() {
 			JSON.stringify(process.argv.slice(1)) !== JSON.stringify(connection.args) ||
 			Object.entries(connection.env).some(([key, value]) => process.env[key] !== value) ||
 			connection.command !== process.execPath ||
-			connection.env.RECORDLY_EDITOR_SOCKET !== join(dir, "editor.sock") ||
+			connection.env.RECORDLY_EDITOR_SOCKET !== editorEndpoint(dir) ||
 			!connection.env.RECORDLY_FFMPEG
 		)
 			return null;
