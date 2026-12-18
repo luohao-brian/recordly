@@ -8,6 +8,7 @@ import {
 	interactionCaptureCleanup,
 	isCursorCaptureActive,
 	lastLeftClick,
+	linuxCursorScreenPoint,
 	setHasLoggedInteractionHookFailure,
 	setInteractionCaptureCleanup,
 	setLastLeftClick,
@@ -53,6 +54,7 @@ export function getHookMouseButton(event: HookMouseEvent | null | undefined): 1 
 }
 
 export function stopInteractionCapture() {
+	if (process.platform === "linux") setLinuxCursorScreenPoint(null);
 	if (interactionCaptureCleanup) {
 		interactionCaptureCleanup();
 		setInteractionCaptureCleanup(null);
@@ -205,7 +207,12 @@ export function recordCursorMouseDown(button: 1 | 2 | 3) {
 	const hudBounds = getHudOverlayInteractiveBounds();
 	const hud = getHudOverlayWindow();
 	if (hud?.isVisible() && !hud.isMinimized() && hudBounds) {
-		const cursor = getScreen().getCursorScreenPoint();
+		const screen = getScreen();
+		const point = process.platform === "linux" ? linuxCursorScreenPoint : null;
+		const scale = point ? screen.getPrimaryDisplay().scaleFactor || 1 : 1;
+		const cursor = point
+			? { x: point.x / scale, y: point.y / scale }
+			: screen.getCursorScreenPoint();
 		const isInsideHudInteractiveElement = hudBounds.some(
 			(bounds) =>
 				cursor.x >= bounds.left &&
@@ -298,31 +305,28 @@ export async function startInteractionCapture() {
 			return;
 		}
 
+		const updateLinuxPoint = (event: HookMouseEvent) => {
+			if (process.platform !== "linux" || !isCursorCaptureActive || isCursorCapturePaused()) {
+				return;
+			}
+			const point = getHookCursorScreenPoint(event);
+			if (point) setLinuxCursorScreenPoint(point);
+		};
+
 		const onMouseDown = (event: HookMouseEvent) => {
+			updateLinuxPoint(event);
 			recordCursorMouseDown(getHookMouseButton(event));
 		};
 
 		const onMouseUp = (event: HookMouseEvent) => {
+			updateLinuxPoint(event);
 			recordCursorMouseUp(getHookMouseButton(event));
-		};
-
-		const onMouseMove = (event: HookMouseEvent) => {
-			if (process.platform !== "linux" || !isCursorCaptureActive || isCursorCapturePaused()) {
-				return;
-			}
-
-			const point = getHookCursorScreenPoint(event);
-			if (!point) {
-				return;
-			}
-
-			setLinuxCursorScreenPoint({ x: point.x, y: point.y, updatedAt: Date.now() });
 		};
 
 		hook.on("mousedown", onMouseDown);
 		hook.on("mouseup", onMouseUp);
 		if (process.platform === "linux") {
-			hook.on("mousemove", onMouseMove);
+			hook.on("mousemove", updateLinuxPoint);
 		}
 
 		setInteractionCaptureCleanup(() => {
@@ -331,13 +335,13 @@ export async function startInteractionCapture() {
 					hook.off("mousedown", onMouseDown);
 					hook.off("mouseup", onMouseUp);
 					if (process.platform === "linux") {
-						hook.off("mousemove", onMouseMove);
+						hook.off("mousemove", updateLinuxPoint);
 					}
 				} else if (typeof hook.removeListener === "function") {
 					hook.removeListener("mousedown", onMouseDown);
 					hook.removeListener("mouseup", onMouseUp);
 					if (process.platform === "linux") {
-						hook.removeListener("mousemove", onMouseMove);
+						hook.removeListener("mousemove", updateLinuxPoint);
 					}
 				}
 			} catch {

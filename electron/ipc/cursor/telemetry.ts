@@ -22,6 +22,7 @@ import {
 	setCursorCaptureAccumulatedPausedMs,
 	setCursorCaptureInterval,
 	setCursorCapturePauseStartedAtMs,
+	setLinuxCursorScreenPoint,
 	setPendingCursorSamples,
 	windowsNativeCaptureActive,
 	windowsWindowCaptureSize,
@@ -175,6 +176,8 @@ export function resumeCursorCapture(resumedAtMs: number) {
 	}
 
 	const pauseDurationMs = Math.max(0, resumedAtMs - cursorCapturePauseStartedAtMs);
+	// No X11 input is collected during the pause. Reacquire on the next event.
+	if (process.platform === "linux") setLinuxCursorScreenPoint(null);
 	setCursorCaptureAccumulatedPausedMs(cursorCaptureAccumulatedPausedMs + pauseDurationMs);
 	setCursorCapturePauseStartedAtMs(null);
 }
@@ -225,10 +228,11 @@ export function getNormalizedCursorPoint() {
 		const primarySf =
 			process.platform !== "darwin" ? screen.getPrimaryDisplay().scaleFactor || 1 : 1;
 		const linuxCursorCache = process.platform === "linux" ? linuxCursorScreenPoint : null;
-		const cursor =
-			linuxCursorCache && Date.now() - linuxCursorCache.updatedAt <= 1000
-				? { x: linuxCursorCache.x / primarySf, y: linuxCursorCache.y / primarySf }
-				: screenCursor;
+		// A stationary pointer produces no X11 events. Electron can keep its
+		// last in-app point while unfocused, so a timeout would invent a move.
+		const cursor = linuxCursorCache
+			? { x: linuxCursorCache.x / primarySf, y: linuxCursorCache.y / primarySf }
+			: screenCursor;
 		const sf =
 			process.platform === "win32" || process.platform === "darwin"
 				? 1

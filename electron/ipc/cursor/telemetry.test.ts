@@ -122,12 +122,46 @@ describe("Windows window cursor coordinates", () => {
 	});
 });
 
+it("keeps a stationary X11 window cursor when the unfocused Electron point is stale", () => {
+	const platform = process.platform;
+	Object.defineProperty(process, "platform", { value: "linux" });
+	setSelectedSource({ id: "window:123:0", name: "Window" });
+	setSelectedWindowBounds({ x: 100, y: 80, width: 800, height: 600 });
+	const screen = {
+		getCursorScreenPoint: () => ({ x: 50, y: 40 }),
+		getPrimaryDisplay: () => ({ scaleFactor: 2 }),
+		getDisplayNearestPoint: () => ({ scaleFactor: 2 }),
+	} as unknown as ReturnType<typeof getScreen>;
+	vi.mocked(getScreen).mockReturnValue(screen);
+	const now = vi.spyOn(Date, "now").mockReturnValue(100);
+	try {
+		expect(getNormalizedCursorPoint()).toEqual({ cx: 0, cy: 0 });
+		setLinuxCursorScreenPoint({ x: 700, y: 380 });
+		expect(getNormalizedCursorPoint()).toEqual({ cx: 0.75, cy: 0.5 });
+		now.mockReturnValue(4100);
+		expect(getNormalizedCursorPoint()).toEqual({ cx: 0.75, cy: 0.5 });
+		setLinuxCursorScreenPoint({ x: 300, y: 530 });
+		expect(getNormalizedCursorPoint()).toEqual({ cx: 0.25, cy: 0.75 });
+		pauseCursorCapture(4100);
+		resumeCursorCapture(5100);
+		expect(getNormalizedCursorPoint()).toEqual({ cx: 0, cy: 0 });
+	} finally {
+		now.mockRestore();
+		vi.mocked(getScreen).mockReset();
+		Object.defineProperty(process, "platform", { value: platform });
+		setSelectedSource(null);
+		setSelectedWindowBounds(null);
+		setLinuxCursorScreenPoint(null);
+		resetCursorCaptureClock();
+	}
+});
+
 it("normalizes a Linux screen cursor in the selected display's DIP coordinates", () => {
 	const platform = process.platform;
 	Object.defineProperty(process, "platform", { value: "linux" });
 	setSelectedSource({ id: "screen:1:0", name: "Left display", display_id: "2" });
 	// uiohook reports a position in the merged X screen, while Electron uses DIP.
-	setLinuxCursorScreenPoint({ x: 960, y: 540, updatedAt: Date.now() });
+	setLinuxCursorScreenPoint({ x: 960, y: 540 });
 	const left = { id: 2, bounds: { x: -1536, y: 0, width: 1536, height: 864 } };
 	const cursor = vi.fn(() => ({ x: -768, y: 432 }));
 	const screen = {
