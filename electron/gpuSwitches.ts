@@ -56,7 +56,8 @@ export function getGpuSwitches(
 	}
 
 	if (platform === "win32") {
-		return { useAngle: "d3d11", enableSoftwareWebGl: true, allowWebGlAfterGpuReset: true };
+		// Forcing D3D11 prevents Chromium from falling back on display-only adapters.
+		return { enableSoftwareWebGl: true, allowWebGlAfterGpuReset: true };
 	}
 
 	if (platform === "linux") {
