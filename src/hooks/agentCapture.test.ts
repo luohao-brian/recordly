@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { agentCaptureFinished, useAgentCapture } from "./agentCapture";
+import { agentCaptureFinished, hideWindowCaptureControls, useAgentCapture } from "./agentCapture";
 
 const mocks = vi.hoisted(() => ({
 	start: vi.fn(async () => {}),
@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 	clear: vi.fn(),
 }));
 vi.mock("react", () => ({
+	useState: <T>(value: T) => [value, vi.fn()],
 	useRef: <T>(current: T) => ({ current }),
 	useLayoutEffect: (fn: () => void) => fn(),
 }));
@@ -111,4 +112,26 @@ it("uses explicit stop, pause and resume with a matching manual take ID", async 
 		recordingId,
 		fileName: "example.mp4",
 	});
+});
+
+it("keeps the HUD visible except for timed Windows window takes", () => {
+	const { start } = mount();
+	const take = {
+		...start,
+		kind: "capture" as const,
+		op: "start" as const,
+		selected: { id: "window:42:0", name: "Board" },
+		projectTitle: "Board",
+		maxSeconds: 45,
+	};
+	expect(hideWindowCaptureControls("win32", take)).toBe(true);
+	for (const platform of ["linux", "darwin"])
+		expect(hideWindowCaptureControls(platform, take)).toBe(false);
+	for (const patch of [
+		{ projectTitle: undefined },
+		{ maxSeconds: undefined },
+		{ maxSeconds: 301 },
+		{ selected: start.selected },
+	])
+		expect(hideWindowCaptureControls("win32", { ...take, ...patch })).toBe(false);
 });

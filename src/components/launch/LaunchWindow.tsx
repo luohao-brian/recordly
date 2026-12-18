@@ -93,6 +93,7 @@ function LaunchWindowContent() {
 	const [discarding, setDiscarding] = useState(false);
 
 	const {
+		hideWindowCaptureControls,
 		recording,
 		paused,
 		finalizing,
@@ -649,7 +650,11 @@ function LaunchWindowContent() {
 			</span>
 			<div
 				className="w-full flex justify-center bg-transparent overflow-visible items-end pb-6 pointer-events-none"
-				style={{ height: "100vh" }}
+				style={{
+					height: "100vh",
+					// Hidden controls must also leave the native mouse hit-test region.
+					display: hideWindowCaptureControls ? "none" : undefined,
+				}}
 			>
 				<div
 					ref={hudContentRef}

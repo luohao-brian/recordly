@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { hasRequiredRecordingPermissions } from "@/lib/recordingPermissions";
 import { clearAgentRegion, prepareAgentRegion } from "./agentRegion";
 import type { RecorderControlContext } from "./recorderContext";
@@ -108,10 +108,25 @@ async function checkStart(request: Command, recorder: () => Recorder) {
 			throw Error("Region requires a Windows or Linux desktop display.");
 		prepareAgentRegion(source.id, request.region);
 	}
-	return source;
+	return { source, platform };
+}
+
+// WGC records a display crop for Windows windows. Some virtual display
+// drivers include the transparent HUD even with display affinity requested.
+// Only suppress it for timed window commands with an independent stop path.
+export function hideWindowCaptureControls(platform: string | null, request: Command) {
+	return (
+		platform === "win32" &&
+		Boolean(request.projectTitle) &&
+		request.selected?.id.startsWith("window:") === true &&
+		Number.isInteger(request.maxSeconds) &&
+		(request.maxSeconds ?? 0) > 0 &&
+		(request.maxSeconds ?? 0) <= 300
+	);
 }
 
 export function useAgentCapture(context: Recorder) {
+	const [hideControls, setHideControls] = useState(false);
 	const current = useRef(context);
 	const limit = useRef<{ id: string; seconds: number } | null>(null);
 	const expected = useRef<ProcessedDesktopSource | null>(null);
@@ -132,6 +147,7 @@ export function useAgentCapture(context: Recorder) {
 		current.current = context;
 		start.current = startRecording;
 		if (!isBusy(context)) {
+			setHideControls(false);
 			activeId = undefined;
 			limit.current = null;
 			clearAgentRegion();
@@ -177,7 +193,9 @@ export function useAgentCapture(context: Recorder) {
 				};
 			}
 			if (request.op === "start") {
-				expected.current = await checkStart(request, () => current.current);
+				const { source, platform } = await checkStart(request, () => current.current);
+				expected.current = source;
+				setHideControls(hideWindowCaptureControls(platform, request));
 				const recordingId = crypto.randomUUID();
 				activeId = recordingId;
 				namedTake = request.projectTitle
@@ -241,4 +259,5 @@ export function useAgentCapture(context: Recorder) {
 			}
 		});
 	}, []);
+	return hideControls;
 }

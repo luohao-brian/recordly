@@ -28,6 +28,7 @@ export {
 } from "./recordingNativeCleanup";
 
 type UseScreenRecorderReturn = {
+	hideWindowCaptureControls: boolean;
 	recording: boolean;
 	paused: boolean;
 	finalizing: boolean;
@@ -75,7 +76,12 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	useRecorderSubscriptions({ ...context, ...stop });
 	const startup = useRecorderStartup(context);
 	const controls = useRecorderControls({ ...context, ...stop, ...startup });
-	useAgentCapture({ ...context, ...stop, ...startup, ...controls });
+	const hideWindowCaptureControls = useAgentCapture({
+		...context,
+		...stop,
+		...startup,
+		...controls,
+	});
 	const {
 		recording,
 		restarting,
@@ -105,6 +111,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 		setCountdownDelay,
 	} = { ...context, ...controls };
 	return {
+		hideWindowCaptureControls,
 		recording,
 		restarting,
 		restartRecording,
