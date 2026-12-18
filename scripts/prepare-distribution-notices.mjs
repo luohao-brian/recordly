@@ -351,16 +351,17 @@ export default async function beforePack(context) {
 	// Direct and cross-target packaging can bypass the Windows build script.
 	// Never ship a cached capture executable after its source has changed.
 	if (platform === "win32") {
+		const manifestDir = path.join(
+			projectDir,
+			process.env.RECORDLY_LOCAL_BUILD === "1" ? ".tmp/local-native" : "electron/native/bin",
+			`win32-${arch}`,
+		);
 		assertNativeHelperManifest({
+			manifestDir,
 			projectRoot: projectDir,
 			helperId: "wgc-capture",
 			sourceDir: path.join(projectDir, "electron/native/wgc-capture"),
-			binaryPath: path.join(
-				projectDir,
-				"electron/native/bin",
-				`win32-${arch}`,
-				"wgc-capture.exe",
-			),
+			binaryPath: path.join(manifestDir, "wgc-capture.exe"),
 			binaryName: "wgc-capture.exe",
 			platform,
 			arch,

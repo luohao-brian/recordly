@@ -66,6 +66,6 @@ set -x
     --pkg-config-flags=--static --disable-autodetect --disable-nonfree --enable-gpl \
     --enable-version3 --enable-static --disable-shared --enable-libx264 --enable-libvpx --enable-zlib \
     --extra-cflags="-I$prefix/include" --extra-ldflags="$ffmpeg_ldflags" \
-    --disable-ffplay --disable-doc --disable-debug
+    --disable-network --disable-ffplay --disable-doc --disable-debug
   make -j "$jobs" "ffmpeg$executable_suffix" "ffprobe$executable_suffix"
 )

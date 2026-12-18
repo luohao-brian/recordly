@@ -161,6 +161,11 @@ export default defineConfig(({ mode }) => ({
 							// Shortcut of `build.lib.entry`.
 							entry: "electron/main.ts",
 							vite: {
+								define: {
+									"process.env.RECORDLY_LOCAL_BUILD": JSON.stringify(
+										process.env.RECORDLY_LOCAL_BUILD === "1" ? "1" : "",
+									),
+								},
 								build: {
 									lib: {
 										entry: "electron/main.ts",

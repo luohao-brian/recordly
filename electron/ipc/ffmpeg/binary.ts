@@ -259,10 +259,16 @@ async function checkRecordlyExportSupport(binaryPath: string): Promise<boolean> 
 }
 
 export async function getFfmpegBinaryPath(excludedPath?: string): Promise<string> {
-	if (process.platform === "darwin")
+	if (process.platform === "darwin" || process.env.RECORDLY_LOCAL_BUILD === "1")
 		return resolveBinaryPath(
 			"ffmpeg",
-			[path.join(app.getAppPath(), "node_modules/ffmpeg-static/ffmpeg")],
+			[
+				path.join(
+					app.getAppPath(),
+					"node_modules/ffmpeg-static",
+					process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg",
+				),
+			],
 			async () => null,
 			excludedPath,
 		);
@@ -290,12 +296,19 @@ export async function getFfmpegBinaryPath(excludedPath?: string): Promise<string
 }
 
 export function getFfprobeBinaryPath(): Promise<string> {
-	if (process.platform === "darwin")
+	if (process.platform === "darwin" || process.env.RECORDLY_LOCAL_BUILD === "1") {
+		const probe =
+			process.platform === "win32"
+				? "ffprobe-static/bin/win32/x64/ffprobe.exe"
+				: process.platform === "linux"
+					? "ffmpeg-static/ffprobe-recordly"
+					: "ffmpeg-static/ffmpeg.ffprobe";
 		return resolveBinaryPath(
 			"ffprobe",
-			[path.join(app.getAppPath(), "node_modules/ffmpeg-static/ffmpeg.ffprobe")],
+			[path.join(app.getAppPath(), "node_modules", probe)],
 			async () => null,
 		);
+	}
 	const sourceBuilt =
 		process.platform === "linux"
 			? path.join(app.getAppPath(), "node_modules", "ffmpeg-static", "ffprobe-recordly")

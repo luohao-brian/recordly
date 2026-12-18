@@ -115,12 +115,14 @@ export function updateNativeHelperManifest({
 	sourceDir,
 	binaryPath,
 	binaryName,
+	manifestDir,
 	platform = process.platform,
 	arch = process.arch,
 }) {
-	const manifestPath = getNativeHelperManifestPath({ projectRoot, platform, arch });
-	const manifestDir = path.dirname(manifestPath);
-	mkdirSync(manifestDir, { recursive: true });
+	const manifestPath = manifestDir
+		? path.join(manifestDir, MANIFEST_FILE_NAME)
+		: getNativeHelperManifestPath({ projectRoot, platform, arch });
+	mkdirSync(path.dirname(manifestPath), { recursive: true });
 
 	const manifest = readManifest(manifestPath, platform, arch);
 	manifest.helpers[helperId] = {
@@ -141,10 +143,13 @@ export function verifyNativeHelperManifest({
 	sourceDir,
 	binaryPath,
 	binaryName,
+	manifestDir,
 	platform = process.platform,
 	arch = process.arch,
 }) {
-	const manifestPath = getNativeHelperManifestPath({ projectRoot, platform, arch });
+	const manifestPath = manifestDir
+		? path.join(manifestDir, MANIFEST_FILE_NAME)
+		: getNativeHelperManifestPath({ projectRoot, platform, arch });
 	if (!existsSync(manifestPath)) {
 		return {
 			ok: false,

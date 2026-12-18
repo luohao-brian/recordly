@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { MAC_SOURCE_ARCHIVES, sourceArchive } from "./build-redistributable-ffmpeg.mjs";
 
-export const PINNED_BUILD_ID = "recordly-ffmpeg-8.1.2-x264-libvpx-zlib-v2";
+export const PINNED_BUILD_ID = "recordly-ffmpeg-8.1.2-x264-libvpx-zlib-offline-v3";
 export const PINNED_SOURCE_ARCHIVES = Object.freeze([
 	...MAC_SOURCE_ARCHIVES,
 	{
@@ -70,8 +70,11 @@ function run(command, args, options, log) {
 }
 
 function nativeTools(platform) {
-	if (platform === "linux")
-		return { bash: "/bin/bash", objdump: "/usr/bin/objdump", env: { PATH: "/usr/bin:/bin" } };
+	if (platform === "linux") {
+		const nasm = process.env.RECORDLY_NASM_DIR;
+		const search = nasm ? `/usr/bin:/bin:${path.resolve(nasm)}` : "/usr/bin:/bin";
+		return { bash: "/bin/bash", objdump: "/usr/bin/objdump", env: { PATH: search } };
+	}
 	const msys = path.resolve(process.env.RECORDLY_MSYS2_ROOT || "C:/msys64");
 	const bash = path.join(msys, "usr/bin/bash.exe");
 	const objdump = path.join(msys, "ucrt64/bin/objdump.exe");
@@ -167,7 +170,23 @@ export async function buildPinnedFfmpeg({ root, platform, arch, work }) {
 		const archive = await sourceArchive(source, cache);
 		const directory = path.join(work, ["ffmpeg", "x264", "libvpx", "zlib"][index]);
 		await fs.mkdir(directory);
-		await run("tar", ["-xf", archive, "--strip-components=1", "-C", directory], {});
+		if (platform === "win32") {
+			// System tar on Windows Server may not have an xz decoder. Use the
+			// same MSYS2 toolchain as the build and pass paths as literal arguments.
+			await run(
+				tools.bash,
+				[
+					"-c",
+					'tar -xf "$(cygpath -u "$1")" --strip-components=1 -C "$(cygpath -u "$2")"',
+					"extract",
+					archive,
+					directory,
+				],
+				{ env: tools.env },
+			);
+		} else {
+			await run("tar", ["-xf", archive, "--strip-components=1", "-C", directory], {});
+		}
 		await fs.copyFile(archive, path.join(evidence, source.name));
 	}
 	for (const name of PINNED_BUILD_FILES.slice(0, 3)) {

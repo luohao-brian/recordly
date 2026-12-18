@@ -4,6 +4,7 @@ import json
 import subprocess
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 import sync
@@ -67,6 +68,26 @@ class UpstreamTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "preserving"):
             self.setup_project()
         self.assertEqual((self.root / "asset.png").read_bytes(), b"unsaved")
+
+    def test_offline_cache_checks_names_and_hashes_before_install(self):
+        cache = self.base / "cache.zip"
+        def restore():
+            with patch.dict("os.environ", RECORDLY_RESOURCE_ARCHIVE=str(cache)):
+                sync.setup(self.root, self.lock, self.scratch(), None)
+        for key, value in [("../escape", b"first"), ("asset.png", b"changed")]:
+            with zipfile.ZipFile(cache, "w") as out:
+                out.writestr(key, value)
+            with self.assertRaises(ValueError):
+                restore()
+            self.assertFalse((self.root / "asset.png").exists())
+            self.assertFalse((self.base / "escape").exists())
+        with zipfile.ZipFile(cache, "w") as out:
+            out.writestr("asset.png", b"first")
+        restore()
+        self.assertEqual((self.root / "asset.png").read_bytes(), b"first")
+        (self.root / "asset.png").write_bytes(b"edited")
+        with self.assertRaisesRegex(ValueError, "preserving"):
+            restore()
 
     def test_trial_then_merge_preserves_local_fix_and_local_addition(self):
         self.setup_project()

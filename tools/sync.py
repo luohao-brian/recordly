@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = "upstream.lock.json"
@@ -263,6 +264,24 @@ def replace_files(root, plan):
         raise
 
 
+def restore_archive(root, archive, files, missing, scratch):
+    # Treat a build cache as untrusted. Write only the missing lock entries,
+    # never honor ZIP paths, permissions or symlinks.
+    stage = scratch / "resources"
+    with zipfile.ZipFile(archive) as cache:
+        names = cache.namelist()
+        require(len(names) == len(files) and set(names) == files.keys(),
+                "Cache must contain exactly the pinned resources")
+        for name in sorted(missing):
+            dest = target(stage, name)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with cache.open(name) as src, dest.open("xb") as out:
+                while block := src.read(1024 * 1024):
+                    out.write(block)
+            require(blob(dest.read_bytes()) == files[name], f"Invalid cached resource: {name}")
+    replace_files(root, {n: (None, stage / n) for n in sorted(missing)})
+
+
 def setup(root, lock, scratch, repo, strict=False):
     files = lock["local_files"]
     indexed = set(git_run(root, "ls-files", "-z").stdout.decode().split("\0"))
@@ -270,7 +289,10 @@ def setup(root, lock, scratch, repo, strict=False):
     exposed = files.keys() - ignored(root, files)
     require(not exposed, f"Missing ignore rules: {sorted(exposed)[:4]}")
     missing = read_files(root, files)
-    if strict or missing:
+    archive = os.environ.get("RECORDLY_RESOURCE_ARCHIVE")
+    if archive and missing and not (strict or repo):
+        restore_archive(root, archive, files, missing, scratch)
+    elif strict or missing:
         upstream = lock["upstream"].copy()
         db = Assembly(scratch, repo, pins(upstream))
         db.prepare(upstream)
@@ -389,5 +411,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as exc:
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
         sys.exit(f"Sync stopped: {exc}")

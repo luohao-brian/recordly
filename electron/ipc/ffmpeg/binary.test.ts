@@ -52,8 +52,12 @@ vi.mock("electron", () => ({
 }));
 
 const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
-const bundledFfmpeg = "/installed/app.asar.unpacked/node_modules/ffmpeg-static/ffmpeg";
-const bundledFfprobe = "/installed/app.asar.unpacked/node_modules/ffprobe-static/ffprobe";
+const bundledFfmpeg = path.normalize(
+	"/installed/app.asar.unpacked/node_modules/ffmpeg-static/ffmpeg",
+);
+const bundledFfprobe = path.normalize(
+	"/installed/app.asar.unpacked/node_modules/ffprobe-static/ffprobe",
+);
 const systemFfmpeg = "/usr/bin/ffmpeg";
 const linuxEncoderList = ["libx264", "aac", "gif", "png", "mjpeg", "h264_nvenc"]
 	.map((encoder) => ` V..... ${encoder}`)
@@ -368,4 +372,31 @@ it("keeps a stalled FFprobe check pending without blocking callers and shares it
 	startup.resolve({ error: Object.assign(new Error("timed out"), { killed: true }) });
 	await expect(Promise.all([first, second])).rejects.toThrow();
 	expect(mocks.commandResult).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+	"linux",
+	"win32",
+])("local %s packages use only the pinned offline media tools", async (os) => {
+	Object.defineProperty(process, "platform", { value: os });
+	vi.stubEnv("RECORDLY_LOCAL_BUILD", "1");
+	vi.stubEnv("RECORDLY_FFMPEG_PATH", "untrusted");
+	const ffmpeg = bundledFfmpeg + (os === "win32" ? ".exe" : "");
+	const ffprobe =
+		os === "win32"
+			? path.normalize(
+					"/installed/app.asar.unpacked/node_modules/ffprobe-static/bin/win32/x64/ffprobe.exe",
+				)
+			: path.normalize(
+					"/installed/app.asar.unpacked/node_modules/ffmpeg-static/ffprobe-recordly",
+				);
+	installed.add(systemFfmpeg);
+	const { getFfmpegBinaryPath, getFfprobeBinaryPath } = await import("./binary");
+	await expect(getFfmpegBinaryPath()).rejects.toThrow();
+	await expect(getFfprobeBinaryPath()).rejects.toThrow();
+	expect(mocks.commandResult).not.toHaveBeenCalled();
+	installed.add(ffmpeg);
+	installed.add(ffprobe);
+	await expect(getFfmpegBinaryPath()).resolves.toBe(ffmpeg);
+	await expect(getFfprobeBinaryPath()).resolves.toBe(ffprobe);
 });
