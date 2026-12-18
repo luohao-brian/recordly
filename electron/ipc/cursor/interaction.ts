@@ -359,6 +359,8 @@ export async function startInteractionCapture() {
 
 		hook.start();
 	} catch (error) {
+		// A failed hook must not leave the sampler waiting for an X11 event.
+		stopInteractionCapture();
 		if (!hasLoggedInteractionHookFailure) {
 			setHasLoggedInteractionHookFailure(true);
 			console.warn("[CursorTelemetry] Global interaction capture unavailable:", error);

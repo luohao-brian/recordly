@@ -39,6 +39,7 @@ import {
 	activeCursorSamples,
 	setActiveCursorSamples,
 	setCursorCaptureStartTimeMs,
+	setInteractionCaptureCleanup,
 	setIsCursorCaptureActive,
 	setLinuxCursorScreenPoint,
 	setPendingCursorSamples,
@@ -102,6 +103,20 @@ describe("Windows window cursor coordinates", () => {
 		expect(activeCursorSamples).toEqual([]);
 	});
 
+	it("does not append desktop coordinates after the native window capture closes", () => {
+		setWindowsWindowCaptureSize({
+			sourceId: source.id,
+			width: 764,
+			height: 562,
+			physicalOrigin: { x: 140, y: 94 },
+		});
+		sampleCursorPoint();
+		setWindowsNativeCaptureActive(false);
+		sampleCursorPoint();
+		expect(activeCursorSamples).toHaveLength(1);
+		expect(activeCursorSamples[0]).toMatchObject({ cx: 352 / 764, cy: 252 / 562 });
+	});
+
 	it("uses the fixed recording origin before and after the selected window moves", () => {
 		setWindowsWindowCaptureSize({
 			sourceId: source.id,
@@ -120,6 +135,30 @@ describe("Windows window cursor coordinates", () => {
 		});
 		expect(getNormalizedCursorPoint()).toEqual(recordedPoint);
 	});
+});
+
+it("waits for both X11 bounds and an input point before sampling a captured window", () => {
+	const platform = process.platform;
+	Object.defineProperty(process, "platform", { value: "linux" });
+	setSelectedSource({ id: "window:123:0", name: "Window" });
+	setInteractionCaptureCleanup(() => {});
+	try {
+		expect(getNormalizedCursorPoint()).toBeNull();
+		setSelectedWindowBounds({ x: 100, y: 80, width: 800, height: 600 });
+		expect(getNormalizedCursorPoint()).toBeNull();
+		setLinuxCursorScreenPoint({ x: 300, y: 230 });
+		expect(getNormalizedCursorPoint()).toEqual({ cx: 0.25, cy: 0.25 });
+		pauseCursorCapture(100);
+		resumeCursorCapture(200);
+		expect(getNormalizedCursorPoint()).toBeNull();
+	} finally {
+		Object.defineProperty(process, "platform", { value: platform });
+		setInteractionCaptureCleanup(null);
+		setSelectedSource(null);
+		setSelectedWindowBounds(null);
+		setLinuxCursorScreenPoint(null);
+		resetCursorCaptureClock();
+	}
 });
 
 it("keeps a stationary X11 window cursor when the unfocused Electron point is stale", () => {

@@ -13,6 +13,7 @@ import {
 	cursorCaptureInterval,
 	cursorCapturePauseStartedAtMs,
 	cursorCaptureStartTimeMs,
+	interactionCaptureCleanup,
 	isCursorCaptureActive,
 	linuxCursorScreenPoint,
 	pendingCursorSamples,
@@ -219,7 +220,16 @@ export function getNormalizedCursorPoint() {
 				cy: clamp((pixel.y - physicalOrigin.y) / captureSize.height, 0, 1),
 			};
 		}
+	}
+
+	// Window discovery is asynchronous, and WGC may release its frame geometry
+	// before the last timer tick. Display coordinates never belong to this track.
+	if (isWindowSource && (process.platform === "linux" || process.platform === "win32")) {
 		if (!selectedWindowBounds) return null;
+		// With the X11 hook active, wait for its first point after start/resume.
+		// Electron can still be reporting the last pointer inside the recorder.
+		if (process.platform === "linux" && interactionCaptureCleanup && !linuxCursorScreenPoint)
+			return null;
 	}
 
 	// Areas are fixed rectangles, so they normalize like a window that never moves.
