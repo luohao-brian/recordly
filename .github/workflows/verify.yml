@@ -45,3 +45,26 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run typecheck
           npm test -- electron/local/ src/i18n/locale.test.ts
+
+  desktop-bridge:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Check local storage, media resolution, graphics fallback and recording controls
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test -- electron/local/ electron/agentConnections.test.ts electron/agentCapture.test.ts electron/appPaths.test.ts electron/gpuSwitches.test.ts electron/ipc/ffmpeg/binary.test.ts electron/ipc/project/createUntitledProject.test.ts electron/ipc/register/projectSaveContext.test.ts src/hooks/agentCapture.test.ts src/i18n/locale.test.ts electron/native/wgc-capture/framePadding.test.ts
+      - name: Check install paths, grant binding, CLI and live stdio routing
+        run: |
+          npm ci --prefix services/recordly-mcp --ignore-scripts --no-audit --no-fund
+          node --test scripts/install-desktop.test.mjs services/recordly-mcp/authorization.test.mjs services/recordly-mcp/cli.test.mjs services/recordly-mcp/managed.test.mjs

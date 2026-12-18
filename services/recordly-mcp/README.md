@@ -4,7 +4,7 @@ Run this local stdio server on the computer that holds the projects. It works wi
 
 ## Connect from Settings
 
-Open **设置 → Agent 接入** in the local macOS build. Select the client and the narrowest scope that supports the task. Connect, test the handshake and restart that client. Each connection has its own grant.
+Open **设置 → Agent 接入** in the local desktop build. Select the client and the narrowest scope that supports the task. Connect, test the handshake and restart that client. Each connection has its own grant.
 
 | Scope | Access |
 | --- | --- |
@@ -28,7 +28,7 @@ The project library defaults to `~/Movies/Recordly/Media/Projects`. Grant access
 
 ## CLI and diagnostics
 
-Connect **本机命令行** in Settings. Use `~/.local/bin/recordly doctor` for a live permission and connectivity check. Use `recordly list`, `recordly describe TOOL` and `recordly call TOOL JSON`. The last argument can be `-` to read JSON from stdin. For timed window capture use `recordly record SECONDS JSON`. Each invocation starts a new session. Use `recordly serve cli` for persistent stdio. See the [local Skill](../../skills/recordly/SKILL.md).
+Connect **本机命令行** in Settings. Use `recordly doctor` for a live permission and connectivity check. Use `recordly list`, `recordly describe TOOL` and `recordly call TOOL JSON`. The last argument can be `-` to read JSON from stdin. For timed window capture use `recordly record SECONDS JSON`. Each invocation starts a new session. Use `recordly serve cli` for persistent stdio. See the [local Skill](../../skills/recordly/SKILL.md).
 
 ## Native recording
 
@@ -44,6 +44,16 @@ Connect **本机命令行** in Settings. Use `~/.local/bin/recordly doctor` for 
 - `edit_effect` draws bounded vector shapes and animates overlays with keyframes. Cursor tracking and click triggers require explicit selection. Shapes become a raster layer while motion remains editable. The tool accepts no executable scripts.
 - With the separate `frames` grant, run `preview_frames` before editing and `compare_preview` with the baselineRevision afterward on the same connection. `review_edits` checks zoom timing, clipping and overlap. Sparse frames use a short motion warmup. Verify the final render for frame-accurate approval.
 - `suggest_cuts` proposes gaps based on speech timing and optional measured silence. Check that no meaningful visual interaction would be lost. Use `read_captions` with the original track, translate the text in the connected agent, submit cue IDs through `translate_captions`, then use `switch_caption_track` with the language tag or `original`.
+
+## Foreground windows on Windows and Linux
+
+Open the recording toolbar and check `native_recording_status`. The launcher is `%APPDATA%\npm\recordly.exe` on Windows and `~/.local/bin/recordly` on Linux. Use the same stdio session from start through stop.
+
+1. Query `list_windows` with a substring of the window title and `background: false`. Check the exact result. Keep the window uncovered.
+2. Pass its opaque string `id`, a new project `title` and `maxSeconds` to `start_recording`. Microphone and system audio default to off and must match the toolbar. Leave the camera off. For a timed CLI take send this JSON to `recordly record 12 -`.
+3. Use the returned recordingId for `recording_status` and `stop_recording`. After a disconnect, `recover_recording` can use the latest matching desktop receipt. Verify the file and check for cursor events before planning automatic zooms.
+
+A display or Wayland portal selection requires the explicit native workflow. Window IDs cannot select displays. Only macOS provides the separate background window helper.
 
 ## Foreground window input on macOS
 

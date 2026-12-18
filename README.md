@@ -1,12 +1,18 @@
 # Recordly 中文本地化
 
-在 Apple Silicon Mac 上录制应用窗口，保留鼠标移动与点击，按点击生成自动缩放镜头，或用 MCP 指定镜头。打开本地工程后，可以在时间线上剪辑、调节光标与点击波纹、添加字幕并导出视频。
+在 macOS、Linux 和 Windows 上录制应用窗口。支持独立鼠标轨迹的录制可按点击生成自动缩放镜头，也可以用 MCP 指定镜头。打开本地工程后，可以在时间线上剪辑、调节光标与点击波纹、添加字幕并导出视频。
 
 本仓库是基于 [Recordly 社区项目](https://github.com/webadderallorg/Recordly) 和作者 MCP 分支的独立维护版本。桌面应用、命令行、MCP 服务和 Skill 都在同一个项目里开发、构建和提交。
 
 ## 本地构建
 
-准备 macOS arm64、Git 2.43+、Python 3.10+、Node.js 24、npm、Xcode 命令行工具和 pkg-config。第一次还原和构建需要联网获取公开社区源码及依赖，并在本机编译禁用网络协议的 FFmpeg。
+准备 Git 2.43+、Python 3.10+、Node.js 24 和 npm。在目标系统上原生构建。第一次还原和构建需要联网获取公开社区源码及依赖，并在本机编译禁用网络协议的 FFmpeg。
+
+| 系统 | 额外构建要求 | 安装目录 |
+| --- | --- | --- |
+| macOS arm64 | Xcode 命令行工具、pkg-config | `/Applications/Recordly.app` |
+| Linux x64 | GCC、G++、GNU Make、NASM、pkg-config、Perl、binutils 和 Electron 桌面依赖。限制用户命名空间的系统还需要系统管理的 Chromium 沙箱 | `~/.local/opt/recordly` |
+| Windows x64 | 从带有 MSVC 和 Windows SDK 的 x64 开发者命令行启动。媒体工具需要 MSYS2 UCRT64 的 GCC、NASM、pkgconf 和 MSYS 的 Bash、Make、Perl、diffutils、tar、gzip、xz。自定义安装路径用 `RECORDLY_MSYS2_ROOT` 指向 MSYS2 根目录 | `%LOCALAPPDATA%\Programs\Recordly Local` |
 
 ~~~sh
 git clone https://github.com/luohao-brian/recordly.git
@@ -15,7 +21,11 @@ npm run setup
 npm run build:local
 ~~~
 
-构建脚本会安装缺失的依赖并校验本机签名。先确认已有安装，保存工程并退出应用，再运行 `npm run install:local`。默认安装在 `/Applications/Recordly.app`，升级会检查签名身份并备份已有本机版。构建和安装是两个独立步骤。
+构建脚本会安装缺失的依赖。无法直接访问社区仓库的构建机，可将 `RECORDLY_RESOURCE_ARCHIVE` 指向仅含锁文件中 `local_files` 路径的 ZIP。脚本会验证资源路径与 Git 内容哈希。依赖包、Electron 和编译 FFmpeg 所需的源码需另行准备。
+
+Windows 的录制、鼠标监测和 GPU 导出程序从本地源码编译到 `.tmp/local-native`，打包时校验构建清单，上游锁定文件原样保留。Linux 的自动化窗口录制以 X11 为准。Wayland 需要通过系统选择器授权，独立鼠标轨迹依赖可选的 PipeWire 组件。Linux 和 Windows 的本机包没有内置 Whisper。
+
+保存工程并退出应用，再运行 `npm run install:local`。macOS 保持原有签名校验流程。Linux 和 Windows 使用当前用户目录，安装桌面入口、CLI 和 Skill，升级时保留原有本机版备份。Windows 本机构建未签名。
 
 ### 录制与剪辑
 
@@ -30,11 +40,11 @@ npm run build:local
 在「设置 → Agent 接入」中连接「本机命令行」或需要的 MCP 客户端。每个客户端可以单独撤销。连接后可检查授权及实际可用工具。
 
 ~~~sh
-~/.local/bin/recordly doctor
-~/.local/bin/recordly list
+recordly doctor
+recordly list
 ~~~
 
-使用 MCP 录制前台操作时，在 `list_windows` 和 `start_recording` 两步都使用 `background: false`。详见 [MCP 使用说明](services/recordly-mcp/README.md) 与 [录制 Skill](skills/recordly/SKILL.md)。
+Linux 和 macOS 的命令位于 `~/.local/bin`，Windows 位于 `%APPDATA%\npm`。如果目录不在 PATH 中，请使用完整路径。Linux 和 Windows 先打开「新建录制」控制条。使用 MCP 录制前台操作时，在 `list_windows` 和 `start_recording` 两步都使用 `background: false`。详见 [MCP 使用说明](services/recordly-mcp/README.md) 与 [录制 Skill](skills/recordly/SKILL.md)。
 
 ## 在同一目录维护
 
