@@ -10,8 +10,9 @@ description: 使用本机或云电脑上的 Recordly 录制指定应用窗口，
 ## 云电脑
 
 - 指定云电脑时在该桌面操作。通过 CUA 的 `environment_software` 查找 `recordly`。Cowork 用 `computer_use`，传 `action=environment_software` 和 `software_id=recordly`，后续沿用同一 desktop_id。没有记录时，在目标桌面核实 Linux 的 `~/.local/bin/recordly` 或 Windows 的 `$env:APPDATA\npm\recordly.exe`。
-- 核实应用来源后，在云电脑终端用第一个绝对入口运行 `doctor`、`list`、`describe` 和 `call`。这些命令在桌面内连接 MCP。支持持久 stdio 的客户端可用 `recordly serve cli`。Windows 使用 PowerShell 调用运算符 `&`。安装记录不代表已授权。
-- 定时录制用同一条 `record` 命令。长任务用 terminal 的 background，凭返回的 session_id 用 process 等待，Cowork 传 `process_action=wait`。等待期间保持连接。用 export_file 取回已完成的文件，Cowork 自动分页并校验，单个文件上限 64 MiB。更大的文件保留原片，按需导出较小的副本。确认交付后再 release。
+- 有 `mcp.id` 时优先用桌面的 `mcp_list_tools` 查工具和参数，再用 `mcp_call_tool` 调用。Cowork 传同名 action、desktop_id、server_id、tool_name 和 arguments。保持同一会话直到停止录制并取回文件。安装记录不代表已授权。
+- 没有注册时，核实应用来源，用云电脑终端的绝对入口执行 `doctor`、`list`、`describe`、`call` 或定时录制 `record`。Windows 使用 PowerShell 调用运算符 `&`。长命令用 terminal 的 background 和 process 等待，Cowork 传 `process_action=wait`。
+- 用 `export_file` 取回已完成的文件，Cowork 自动分页并校验。确认工作区产物后再释放桌面。
 
 ## 连接
 

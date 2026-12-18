@@ -55,6 +55,12 @@ test(
 			run("register");
 			const value = await readFile(file, "utf8");
 			assert.equal(JSON.parse(value).entries[0].entrypoints[0], paths.launcher);
+			assert.deepEqual(JSON.parse(value).entries[0].mcp, {
+				id: "recordly",
+				transport: "stdio",
+				entrypoint: 0,
+				args: ["serve", "cli"],
+			});
 			assert.ok(JSON.parse(value).entries[0].usage.examples.includes("<entrypoint> serve cli"));
 			run("register");
 			assert.equal(await readFile(file, "utf8"), value);

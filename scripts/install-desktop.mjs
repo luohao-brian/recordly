@@ -123,6 +123,7 @@ function environmentRecord(paths, version, recordedAt = new Date().toISOString()
 					artifact_sha256: null,
 					artifact_format: null,
 					entrypoints: [paths.launcher, app],
+					mcp: { id: "recordly", transport: "stdio", entrypoint: 0, args: ["serve", "cli"] },
 					purpose: "Record an application window and edit or export video.",
 					usage: {
 						environment:
