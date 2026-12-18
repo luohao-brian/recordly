@@ -2,13 +2,15 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { assertFfmpegSourceClearance } from "./ffmpeg-source-clearance.mjs";
-import { installDesktop } from "./install-desktop.mjs";
+import { installDesktop, registerDesktop, uninstallDesktop } from "./install-desktop.mjs";
 
 const action = process.argv[2];
-if (!["build", "install"].includes(action)) throw Error("Expected build or install");
+if (!["build", "install", "register", "uninstall"].includes(action))
+	throw Error("Expected build, install, register or uninstall");
 const run = (exe, args) => execFileSync(exe, args, { stdio: "inherit", windowsHide: true });
 if (process.platform === "darwin") {
+	if (action !== "build" && action !== "install")
+		throw Error("This operation requires Windows or Linux");
 	run("bash", ["scripts/" + action + "-local.sh"]);
 	process.exit(0);
 }
@@ -26,7 +28,8 @@ const targets = {
 	ffmpeg: win ? "ffmpeg-static/ffmpeg.exe" : "ffmpeg-static/ffmpeg",
 	ffprobe: win ? "ffprobe-static/bin/win32/x64/ffprobe.exe" : "ffmpeg-static/ffprobe-recordly",
 };
-function verifyTools(base) {
+async function verifyTools(base) {
+	const { assertFfmpegSourceClearance } = await import("./ffmpeg-source-clearance.mjs");
 	const ffmpeg = join(base, targets.ffmpeg);
 	const ffprobe = join(base, targets.ffprobe);
 	assertFfmpegSourceClearance({
@@ -45,7 +48,9 @@ function verifyTools(base) {
 			throw Error("本机版要求禁用媒体工具的网络协议。");
 	}
 }
-if (action === "install") {
+if (action === "uninstall") await uninstallDesktop();
+else if (action === "register") await registerDesktop();
+else if (action === "install") {
 	await installDesktop(folder, cli);
 } else {
 	process.env.RECORDLY_OUTPUT = output;
@@ -59,10 +64,10 @@ if (action === "install") {
 	if (win) node("scripts/build-local-windows.mjs");
 	else node("scripts/build-portal-cursor.mjs");
 	try {
-		verifyTools("node_modules");
+		await verifyTools("node_modules");
 	} catch {
 		npm("run", "build:ffmpeg-source");
-		verifyTools("node_modules");
+		await verifyTools("node_modules");
 	}
 	node("services/recordly-mcp/build.mjs", ".tmp/recordly-mcp");
 	npm("run", "typecheck");

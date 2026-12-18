@@ -8,6 +8,7 @@ import {
 	mkdir,
 	readFile,
 	readdir,
+	rmdir,
 	rename,
 	rm,
 	stat,
@@ -77,9 +78,188 @@ async function linuxSandbox(folder) {
 	throw Error("系统限制用户命名空间，需要系统管理的 Chrome 或 Chromium 沙箱。");
 }
 
+function recordPath(home, env, platform) {
+	return join(
+		platform === "win32" ? env.LOCALAPPDATA : join(home, ".local", "share"),
+		"my-cua",
+		"software",
+		"recordly.environment.json",
+	);
+}
+
+function currentPaths() {
+	return desktopPaths(homedir(), process.env, process.platform);
+}
+
+async function verifyBundle(paths) {
+	const runtime = join(paths.app, "resources", "recordly-mcp");
+	for (const file of ["server.mjs", "cli.mjs"]) {
+		if (!(await inspect(join(runtime, file)))?.isFile()) throw Error("缺少 MCP 组件 " + file);
+	}
+	const version = execFileSync(paths.launcher, ["--version"], {
+		encoding: "utf8",
+		windowsHide: true,
+		timeout: 15000,
+	}).trim();
+	if (!/^Recordly 2[.]\d+[.]\d+$/.test(version)) throw Error("命令行验证失败");
+	return version.slice("Recordly ".length);
+}
+
+// A per-user installation belongs to the desktop user, independently of the image.
+function environmentRecord(paths, version, recordedAt = new Date().toISOString()) {
+	const app = join(paths.app, process.platform === "win32" ? "Recordly.exe" : "recordly");
+	return (
+		JSON.stringify({
+			schema_version: 2,
+			writer: "desktop_install",
+			operation_id: null,
+			machine_id: null,
+			recorded_at: recordedAt,
+			entries: [
+				{
+					id: "recordly",
+					scope: "user",
+					version,
+					artifact_sha256: null,
+					artifact_format: null,
+					entrypoints: [paths.launcher, app],
+					purpose: "Record an application window and edit or export video.",
+					usage: {
+						environment:
+							"Open Recordly in this desktop session. Check the CLI grant with doctor. Use the bundled MCP client for an authorized foreground window. For persistent stdio use serve cli.",
+						examples: [
+							"<entrypoint> doctor",
+							"<entrypoint> list",
+							"<entrypoint> describe list_windows",
+							"<entrypoint> call native_recording_status",
+							"<entrypoint> record 5 -",
+							"<entrypoint> serve cli",
+						],
+					},
+				},
+			],
+		}) + "\n"
+	);
+}
+
+async function ownedFiles(paths, note) {
+	if (note.product !== "local.recordly.desktop") throw Error("安装目标不是本机版");
+	for (const [key, file] of Object.entries(paths)) {
+		if (key === "app") continue;
+		if ((await inspect(dirname(file)))?.isSymbolicLink()) throw Error("安装目录为符号链接");
+		const info = await inspect(file);
+		if (info && (!info.isFile() || (await digest(file)) !== note[key]))
+			throw Error("保留已存在或被修改的文件 " + file);
+	}
+}
+
+async function installed() {
+	const paths = currentPaths();
+	if (!(await inspect(paths.app))?.isDirectory()) throw Error("未找到本机版");
+	const note = JSON.parse(await readFile(join(paths.app, marker), "utf8"));
+	paths.record = recordPath(homedir(), process.env, process.platform);
+	await ownedFiles(paths, note);
+	return { paths, note };
+}
+
+// Also used to adopt a verified installation made before software discovery.
+export async function registerDesktop() {
+	const { paths, note } = await installed();
+	const version = await verifyBundle(paths);
+	const skill = await readFile("skills/recordly/SKILL.md");
+	if (note.record && (await inspect(paths.record)) && (await inspect(paths.skill))) {
+		const current = await readFile(paths.record, "utf8");
+		if (
+			current === environmentRecord(paths, version, JSON.parse(current).recorded_at) &&
+			(await readFile(paths.skill)).equals(skill)
+		)
+			return;
+	}
+	const additions = { skill, record: environmentRecord(paths, version) };
+	const saved = [],
+		placed = [],
+		temporary = [];
+	try {
+		for (const [key, value] of Object.entries({ ...additions, marker: null })) {
+			const dest = key === "marker" ? join(paths.app, marker) : paths[key];
+			await mkdir(dirname(dest), { recursive: true, mode: 0o700 });
+			if ((await inspect(dirname(dest)))?.isSymbolicLink()) throw Error("安装目录为符号链接");
+			const tmp = dest + "." + randomUUID();
+			temporary.push(tmp);
+			await writeFile(tmp, value ?? JSON.stringify(note), { mode: 0o600, flag: "wx" });
+			if (key !== "marker") note[key] = await digest(tmp);
+			if (await inspect(dest)) {
+				await rename(dest, tmp + ".bak");
+				saved.push([dest, tmp + ".bak"]);
+			}
+			await rename(tmp, dest);
+			placed.push(dest);
+		}
+	} catch (e) {
+		for (const dest of placed.reverse()) await rm(dest, { force: true });
+		for (const [dest, bak] of saved.reverse()) await rename(bak, dest);
+		throw e;
+	} finally {
+		for (const tmp of temporary) await rm(tmp, { force: true });
+	}
+	for (const [, bak] of saved) await rm(bak, { force: true });
+}
+
+export async function uninstallDesktop() {
+	const { paths } = await installed();
+	await ensureStopped(paths);
+	const saved = [];
+	try {
+		for (const dest of Object.values(paths).reverse()) {
+			if (!(await inspect(dest))) continue;
+			const bak = dest + "." + randomUUID() + ".remove";
+			await rename(dest, bak);
+			saved.push([dest, bak]);
+		}
+	} catch (e) {
+		for (const [dest, bak] of saved.reverse()) await rename(bak, dest);
+		throw e;
+	}
+	for (const [, bak] of saved) await rm(bak, { recursive: true, force: true });
+	await rmdir(dirname(paths.skill)).catch((e) => {
+		if (!["ENOENT", "ENOTEMPTY", "EEXIST"].includes(e.code)) throw e;
+	});
+}
+
+async function ensureStopped(paths) {
+	if (process.platform === "win32") {
+		execFileSync(
+			"powershell.exe",
+			[
+				"-NoProfile",
+				"-NonInteractive",
+				"-Command",
+				"if (Get-Process Recordly -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $env:APP_EXE }) { throw 'Exit Recordly first' }",
+			],
+			{
+				windowsHide: true,
+				env: { ...process.env, APP_EXE: join(paths.app, "Recordly.exe") },
+			},
+		);
+		return;
+	}
+	const exe = await stat(join(paths.app, "recordly"));
+	for (const name of await readdir("/proc")) {
+		if (!/^\d+$/.test(name)) continue;
+		const proc = await stat(join("/proc", name, "exe")).catch(() => null);
+		if (proc && proc.ino === exe.ino && proc.dev === exe.dev)
+			throw Error("请先退出正在运行的 Recordly");
+	}
+}
+
 export async function installDesktop(folder, cli) {
 	const win = process.platform === "win32";
-	const paths = desktopPaths(homedir(), process.env, process.platform);
+	const paths = currentPaths();
+	const softwareRoot = win
+		? join(process.env.ProgramData, "my-cua", "software")
+		: "/var/lib/my-cua/software";
+	const record = recordPath(homedir(), process.env, process.platform);
+	if ((await inspect(softwareRoot)) || (await inspect(record))) paths.record = record;
 	const appExe = win ? "Recordly.exe" : "recordly";
 	const entries = Object.entries(paths);
 	const stage = randomUUID();
@@ -101,15 +281,7 @@ export async function installDesktop(folder, cli) {
 			throw Error("保留已存在或被修改的文件 " + file);
 		staged[key] = file + "." + stage + (win && key === "shortcut" ? ".lnk" : ".tmp");
 	}
-	if (!win && existing) {
-		const exe = await stat(join(paths.app, appExe));
-		for (const name of await readdir("/proc")) {
-			if (!/^\d+$/.test(name)) continue;
-			const proc = await stat(join("/proc", name, "exe")).catch(() => null);
-			if (proc && proc.ino === exe.ino && proc.dev === exe.dev)
-				throw Error("请先退出正在运行的 Recordly");
-		}
-	}
+	if (existing) await ensureStopped(paths);
 	try {
 		await cp(folder, staged.app, {
 			recursive: true,
@@ -159,9 +331,9 @@ export async function installDesktop(folder, cli) {
 			);
 		}
 		const note = { product: "local.recordly.desktop" };
-		for (const [key] of entries.slice(1)) note[key] = await digest(staged[key]);
-		await writeFile(join(staged.app, marker), JSON.stringify(note));
 		for (const [key, file] of entries) {
+			if (key === "record") continue;
+			if (key !== "app") note[key] = await digest(staged[key]);
 			if (await inspect(file)) {
 				const backup = file + "." + stage + ".bak";
 				await rename(file, backup);
@@ -170,13 +342,23 @@ export async function installDesktop(folder, cli) {
 			await rename(staged[key], file);
 			placed.push(file);
 		}
-		const result = execFileSync(paths.launcher, ["--version"], {
-			encoding: "utf8",
-			windowsHide: true,
-			timeout: 15000,
-		});
-		if (!result.includes("Recordly 2.")) throw Error("命令行验证失败");
-		console.log(result.trim(), join(paths.app, appExe), paths.launcher, paths.skill);
+		const version = await verifyBundle(paths);
+		if (paths.record) {
+			await writeFile(staged.record, environmentRecord(paths, version), {
+				flag: "wx",
+				mode: 0o600,
+			});
+			note.record = await digest(staged.record);
+			if (await inspect(paths.record)) {
+				const bak = staged.record + ".bak";
+				await rename(paths.record, bak);
+				saved.push([paths.record, bak]);
+			}
+			await rename(staged.record, paths.record);
+			placed.push(paths.record);
+		}
+		await writeFile(join(paths.app, marker), JSON.stringify(note), { flag: "wx", mode: 0o600 });
+		console.log(version, join(paths.app, appExe), paths.launcher, paths.skill);
 		if (saved.length) console.log("旧版本备份后缀", stage + ".bak");
 	} catch (error) {
 		for (const file of placed.reverse()) await rm(file, { recursive: true, force: true });

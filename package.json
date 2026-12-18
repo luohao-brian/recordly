@@ -48,6 +48,8 @@
 		"build:cursor-monitor": "node scripts/build-cursor-monitor.mjs",
 		"build:portal-cursor": "node scripts/build-portal-cursor.mjs",
 		"build:local": "node scripts/desktop-local.mjs build",
+		"uninstall:local": "node scripts/desktop-local.mjs uninstall",
+		"register:local": "node scripts/desktop-local.mjs register",
 		"install:local": "node scripts/desktop-local.mjs install",
 		"build:mac": "npm run build:platform-native-helpers && tsc && vite build --config vite.config.ts && npm run normalize:electron-main-cjs && npm run smoke:electron-main-cjs && electron-builder --mac",
 		"build:win": "npm run build:platform-native-helpers && tsc && vite build --config vite.config.ts && npm run normalize:electron-main-cjs && npm run smoke:electron-main-cjs && electron-builder --win",
