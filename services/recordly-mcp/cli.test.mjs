@@ -2,7 +2,7 @@ import { editorEndpoint } from "../../electron/local/agentBridge.ts";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -10,13 +10,13 @@ import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-test("CLI discovery, read-only calls, stdio serving and revocation", async (t) => {
+async function setup(t, scope) {
 	const dir = await mkdtemp(join(tmpdir(), "recordly cli-"));
 	t.after(() => rm(dir, { recursive: true, force: true }));
 	const entry = join(import.meta.dirname, "cli.mjs");
 	const token = randomUUID();
 	const grant = {
-		scope: "read",
+		scope,
 		hash: createHash("sha256").update(token).digest("hex"),
 		connection: {
 			command: process.execPath,
@@ -31,6 +31,11 @@ test("CLI discovery, read-only calls, stdio serving and revocation", async (t) =
 	};
 	const file = join(dir, "clients.json");
 	await writeFile(file, JSON.stringify({ cli: grant }));
+	return { dir, entry, file };
+}
+
+test("CLI discovery, read-only calls, stdio serving and revocation", async (t) => {
+	const { dir, entry, file } = await setup(t, "read");
 	const run = async (...args) =>
 		(await promisify(execFile)(process.execPath, [entry, dir, ...args], { timeout: 15000 }))
 			.stdout;
@@ -50,4 +55,45 @@ test("CLI discovery, read-only calls, stdio serving and revocation", async (t) =
 		await client.close();
 	}
 	await assert.rejects(run("list"), /请先/);
+});
+
+test("CLI UTF-8 stdin can add ripples to a copy without losing native auto zooms", async (t) => {
+	const { dir, entry } = await setup(t, "local");
+	const name = "原始工程.recordly";
+	const zoomRegions = [0.2, 0.5, 0.8].map((cx, i) => ({
+		id: "zoom-" + i,
+		mode: "auto",
+		focusSpace: "source",
+		focus: { cx, cy: 0.5 },
+		startMs: 1000 + i * 4000,
+		endMs: 3000 + i * 4000,
+		depth: 3,
+	}));
+	const original = JSON.stringify({
+		version: 2,
+		videoPath: join(dir, "window.mp4"),
+		editor: { cursorClickEffect: "none", zoomRegions },
+	});
+	await writeFile(join(dir, name), original);
+	const call = async (tool, data) => {
+		const result = promisify(execFile)(process.execPath, [entry, dir, "call", tool, "-"], {
+			timeout: 15000,
+		});
+		result.child.stdin.end(JSON.stringify(data));
+		return JSON.parse((await result).stdout);
+	};
+	const { revision } = await call("inspect_project", { name });
+	const copy = await call("save_edited_copy", {
+		name,
+		revision,
+		title: "点击波纹",
+		changes: { showCursor: true, cursorClickEffect: "ripple", cursorClickBounce: 0 },
+	});
+	assert.equal(copy.name, "点击波纹.recordly");
+	const updated = JSON.parse(await readFile(join(dir, copy.name), "utf8"));
+	assert.equal(updated.videoPath, join(dir, "window.mp4"));
+	assert.equal(updated.editor.cursorClickEffect, "ripple");
+	assert.equal(updated.editor.cursorClickBounce, 0);
+	assert.deepEqual(updated.editor.zoomRegions, zoomRegions);
+	assert.equal(await readFile(join(dir, name), "utf8"), original);
 });
