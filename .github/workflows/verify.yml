@@ -63,7 +63,7 @@ jobs:
       - name: Check local storage, media resolution, graphics fallback and recording controls
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npm test -- electron/local/ electron/agentConnections.test.ts electron/agentCapture.test.ts electron/appPaths.test.ts electron/gpuSwitches.test.ts electron/ipc/cursor/interaction.test.ts electron/ipc/cursor/telemetry.test.ts electron/ipc/ffmpeg/binary.test.ts electron/ipc/project/createUntitledProject.test.ts electron/ipc/register/projectSaveContext.test.ts src/hooks/agentCapture.test.ts src/i18n/locale.test.ts electron/native/wgc-capture/framePadding.test.ts
+          npm test -- electron/local/ electron/agentConnections.test.ts electron/agentCapture.test.ts electron/appPaths.test.ts electron/gpuSwitches.test.ts electron/ipc/cursor/interaction.test.ts electron/ipc/cursor/telemetry.test.ts electron/ipc/ffmpeg/binary.test.ts electron/ipc/project/createUntitledProject.test.ts electron/ipc/register/projectSaveContext.test.ts src/hooks/agentCapture.test.ts src/components/video-editor/hooks/useAutoApplyZooms.test.ts src/components/video-editor/project/useProjectSaveActions.test.ts src/i18n/locale.test.ts electron/native/wgc-capture/framePadding.test.ts
       - name: Check install paths, grant binding, CLI and live stdio routing
         run: |
           npm ci --prefix services/recordly-mcp --ignore-scripts --no-audit --no-fund
