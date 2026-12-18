@@ -96,3 +96,15 @@ it("preserves imported sequences and clip edits made while cursor data was loadi
 		expect(params.onZoomSuggested).not.toHaveBeenCalled();
 	}
 });
+
+it("waits through late telemetry but completes a named take without clicks", () => {
+	const onWindowReady = vi.fn();
+	const empty = input({ cursorTelemetry: [], onWindowReady });
+	expect(applyAutomaticZooms(empty)).toBe(false);
+	expect(applyAutomaticZooms({ ...empty, settledSource: "previous.mp4" })).toBe(false);
+	expect(applyAutomaticZooms({ ...empty, settledSource: empty.sourcePath })).toBe(true);
+	expect(empty.onZoomSuggested).not.toHaveBeenCalled();
+	const late = input({ onWindowReady, settledSource: empty.sourcePath });
+	expect(applyAutomaticZooms(late)).toBe(true);
+	expect(late.onZoomSuggested).toHaveBeenCalledOnce();
+});

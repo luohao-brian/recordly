@@ -144,6 +144,11 @@ export function EditorShell(props: Props) {
 		recordingZoomMarkers: editing.cursor.recordingZoomMarkers,
 		cursorTelemetrySourcePath: timeline.cursorTelemetrySourcePath,
 		motion: appearance,
+		settledSource: editing.cursor.settledSource,
+		onWindowReady:
+			project.initializingWindowSource === project.videoSourcePath
+				? () => project.setInitializingWindowSource(null)
+				: undefined,
 		onZoomSuggested: editing.zoomCommands.handleZoomSuggested,
 	});
 	const openDashboard = (section: "projects" | "settings" = "projects") => {

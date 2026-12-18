@@ -20,6 +20,8 @@ interface Input {
 	cursorTelemetrySourcePath: string | null;
 	recordingZoomMarkers: RecordingZoomMarker[];
 	motion?: ZoomPresentationOptions;
+	settledSource?: string | null;
+	onWindowReady?: () => void;
 	onZoomSuggested: (span: Span, focus: ZoomFocus, mode?: ZoomMode) => void;
 }
 
@@ -51,6 +53,13 @@ export function applyAutomaticZooms(input: Input): boolean {
 		}
 		return true;
 	}
+	// An empty result is final only after the sidecar retries have finished.
+	if (
+		input.onWindowReady &&
+		input.settledSource === input.sourcePath &&
+		input.cursorTelemetry.length < 2
+	)
+		return true;
 	if (!input.enabled) return input.cursorTelemetry.length > 0;
 	if (input.cursorTelemetry.length < 2) return false;
 	const result = buildInteractionZoomSuggestions({
@@ -70,6 +79,9 @@ export function useAutoApplyZooms(input: Input) {
 	useEffect(() => {
 		if (!input.sourcePath || checked.current.has(input.sourcePath)) return;
 		// Latch per source through StrictMode, undo, preference changes and autosaves.
-		if (applyAutomaticZooms(input)) checked.current.add(input.sourcePath);
+		if (applyAutomaticZooms(input)) {
+			checked.current.add(input.sourcePath);
+			input.onWindowReady?.();
+		}
 	}, [input]);
 }

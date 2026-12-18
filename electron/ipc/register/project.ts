@@ -4,13 +4,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { RECORDINGS_DIR } from "../../appPaths";
+import { isPendingWindowSession, windowProjectForSave } from "../../local/windowProject";
 import { buildMediaUrl, getMediaServerBaseUrl, inspectMediaPreview } from "../../mediaServer";
 import { nativeT } from "../../nativeI18n";
 import { isTrustedRenderer } from "../../trustedRenderer";
 import { LEGACY_PROJECT_FILE_EXTENSIONS, PROJECT_FILE_EXTENSION } from "../constants";
 import { getProjectBackupPaths, writeProjectFileAtomically } from "../project/atomicSave";
 import { canonicalMediaSources } from "../project/canonicalMediaSources";
-import { windowProjectForSave } from "../../local/windowProject";
 import { createUntitledProject } from "../project/createUntitledProject";
 import {
 	prepareLibraryDeletion,
@@ -1211,14 +1211,15 @@ export function registerProjectHandlers() {
 		},
 	);
 
-	handle("get-current-recording-session", () => {
-		if (!currentRecordingSession) {
-			return { success: false };
-		}
+	handle("get-current-recording-session", async () => {
+		const session = currentRecordingSession;
+		if (!session) return { success: false };
 
+		// This flag belongs to the live handoff only. Never persist it in the media manifest.
+		const windowTake = await isPendingWindowSession(session.videoPath, getRecordingsDirPath);
 		return {
 			success: true,
-			session: currentRecordingSession,
+			session: windowTake ? { ...session, pendingWindowTake: true } : session,
 		};
 	});
 

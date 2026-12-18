@@ -958,6 +958,7 @@ interface Window {
 				videoPath: string;
 				webcamPath?: string | null;
 				timeOffsetMs?: number;
+				pendingWindowTake?: boolean;
 				hideOverlayCursorByDefault?: boolean;
 				captureSourceKind?: "screen" | "window";
 			};

@@ -22,6 +22,20 @@ export function bindWindowProject(receipt: Receipt, title: unknown) {
 	pending = { receipt, title };
 }
 
+function isPendingWindowTake(mediaDirectory: string, videoPath: string): boolean {
+	return Boolean(pending && videoPath === path.join(mediaDirectory, pending.receipt.fileName));
+}
+
+export async function isPendingWindowSession(
+	videoPath: string,
+	getDirectory: () => Promise<string>,
+) {
+	const entry = pending;
+	if (!entry || path.basename(videoPath) !== entry.receipt.fileName) return false;
+	const directory = await getDirectory();
+	return entry === pending && isPendingWindowTake(directory, videoPath);
+}
+
 export function windowProjectForSave(directory: string, project: unknown) {
 	const entry = pending;
 	if (
@@ -29,7 +43,8 @@ export function windowProjectForSave(directory: string, project: unknown) {
 		!project ||
 		typeof project !== "object" ||
 		!("videoPath" in project) ||
-		project.videoPath !== path.join(directory, "..", entry.receipt.fileName)
+		typeof project.videoPath !== "string" ||
+		!isPendingWindowTake(path.dirname(directory), project.videoPath)
 	)
 		return;
 	return {

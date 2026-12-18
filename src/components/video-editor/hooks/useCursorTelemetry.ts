@@ -26,6 +26,7 @@ export function useCursorTelemetry({
 	alwaysUsePointerCursor,
 	timeline,
 }: UseCursorTelemetryInput) {
+	const [settledSource, setSettledSource] = useState<string | null>(null);
 	const pendingRetryTimeoutRef = useRef<number | null>(null);
 	const [recordingZoomMarkers, setRecordingZoomMarkers] = useState<RecordingZoomMarker[]>([]);
 	const { setCursorTelemetry, setCursorTelemetrySourcePath } = timeline;
@@ -33,9 +34,11 @@ export function useCursorTelemetry({
 	useEffect(() => {
 		let mounted = true;
 		let retryAttempts = 0;
+		setSettledSource(null);
 		// A new recording may expose its video before the telemetry sidecar is ready.
 		const scheduleRetry = () => {
 			if (retryAttempts >= 12) {
+				setSettledSource(videoSourcePath);
 				return;
 			}
 			retryAttempts += 1;
@@ -64,6 +67,7 @@ export function useCursorTelemetry({
 					(!result.samples.length && !result.recordingZoomMarkers?.length)
 				)
 					scheduleRetry();
+				else setSettledSource(videoSourcePath);
 			} catch (error) {
 				console.warn("Unable to load cursor telemetry:", error);
 				if (!mounted) return;
@@ -121,6 +125,7 @@ export function useCursorTelemetry({
 	}, [alwaysUsePointerCursor, loopCursor, normalized, displayedWindow]);
 
 	return {
+		settledSource,
 		normalizedCursorTelemetry: normalized,
 		effectiveCursorTelemetry: effective,
 		recordingZoomMarkers,

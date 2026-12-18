@@ -7,6 +7,7 @@ export function useProjectState() {
 	const [videoPath, setVideoPath] = useState<string | null>(null);
 	const [videoSourcePath, setVideoSourcePath] = useState<string | null>(null);
 	const [currentProjectPath, setCurrentProjectPath] = useState<string | null>(null);
+	const [initializingWindowSource, setInitializingWindowSource] = useState<string | null>(null);
 	const [openedSavedProject, setOpenedSavedProject] = useState(false);
 	const [projectLibraryLoading, setProjectLibraryLoading] = useState(true);
 	const [projectLibraryError, setProjectLibraryError] = useState<string | null>(null);
@@ -36,6 +37,8 @@ export function useProjectState() {
 		setVideoSourcePath,
 		currentProjectPath,
 		setCurrentProjectPath,
+		initializingWindowSource,
+		setInitializingWindowSource,
 		openedSavedProject,
 		setOpenedSavedProject,
 		projectLibraryLoading,

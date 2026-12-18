@@ -254,20 +254,27 @@ export function useProjectSaveActions({
 		() => window.electronAPI.onRequestSaveBeforeClose(() => saveProject(false)),
 		[saveProject],
 	);
+	// The first disk revision is the one returned by stop_recording. Wait for
+	// the editor to commit the initial clip and its automatic zoom decision.
+	const deferAutosave =
+		project.loading ||
+		(!!currentSourcePath &&
+			!currentProjectPath &&
+			currentSourcePath === project.initializingWindowSource);
 	const autosaveStateRef = useRef({
-		loading: project.loading,
+		loading: deferAutosave,
 		currentSourcePath,
 		hasUnsavedChanges,
 		saveProject,
 	});
 	useLayoutEffect(() => {
 		autosaveStateRef.current = {
-			loading: project.loading,
+			loading: deferAutosave,
 			currentSourcePath,
 			hasUnsavedChanges,
 			saveProject,
 		};
-	}, [project.loading, currentSourcePath, hasUnsavedChanges, saveProject]);
+	}, [deferAutosave, currentSourcePath, hasUnsavedChanges, saveProject]);
 	useEffect(
 		() =>
 			startProjectAutosave(() => {

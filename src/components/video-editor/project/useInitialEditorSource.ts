@@ -211,6 +211,15 @@ export function useInitialEditorSource({
 					project.setLastSavedSnapshot(null);
 					resetSourceScopedEditorState();
 					applySessionPresentation(sessionResult.session);
+					if (sessionResult.session.pendingWindowTake) {
+						project.setInitializingWindowSource(sourcePath);
+						// Match MCP window projects without changing the user's editor defaults.
+						// A pointer already captured in the video must stay single on reopen.
+						restoringPreferencesRef.current = true;
+						appearance.setShowCursor(!sessionResult.session.hideOverlayCursorByDefault);
+						appearance.setCursorClickEffect("ripple");
+						appearance.setCursorClickBounce(0);
+					}
 					const preferences = loadEditorPreferences();
 					const captureSourceKind = sessionResult.session.captureSourceKind ?? null;
 					appearance.setPadding(getPaddingPreference(preferences, captureSourceKind));

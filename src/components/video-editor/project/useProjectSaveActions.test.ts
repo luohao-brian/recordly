@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const hooks = vi.hoisted(() => ({
 	refs: [] as { current: unknown }[],
+	tick: undefined as (() => unknown) | undefined,
 	cursor: 0,
 	effects: [] as (() => void)[],
 }));
@@ -13,8 +14,13 @@ vi.mock("react", async (original) => ({
 		return hooks.refs[index];
 	},
 	useLayoutEffect: (effect: () => void) => hooks.effects.push(effect),
-	useEffect: () => undefined,
+	useEffect: (effect: () => void) => hooks.effects.push(effect),
 	useCallback: (callback: unknown) => callback,
+}));
+vi.mock("./projectAutosave", () => ({
+	startProjectAutosave: (tick: () => unknown) => {
+		hooks.tick = tick;
+	},
 }));
 vi.mock("@/components/ui/toast", () => ({
 	toast: { error: vi.fn(), info: vi.fn(), dismiss: vi.fn() },
@@ -190,7 +196,13 @@ beforeEach(() => {
 		saveProjectFileNamed: vi.fn(),
 		createProjectFile: vi.fn(),
 	};
-	vi.stubGlobal("window", { electronAPI: bridge });
+	vi.stubGlobal("window", {
+		electronAPI: {
+			...bridge,
+			setHasUnsavedChanges: vi.fn(),
+			onRequestSaveBeforeClose: vi.fn(),
+		},
+	});
 });
 
 it("does not overwrite another project sharing the source with a queued old save or restore an old completion", async () => {
@@ -298,4 +310,21 @@ it("does not overwrite a newly saved copy with queued original-project metadata"
 	expect(setters.setLastSavedSnapshot).toHaveBeenCalledWith(
 		expect.objectContaining({ projectId: "copy-id" }),
 	);
+});
+
+it("defers only the named take's first autosave until its initial zoom decision commits", async () => {
+	bridge.createProjectFile.mockResolvedValue({ success: true, path: "/projects/first.recordly" });
+	render("", "first", undefined, { initializingWindowSource: source });
+	expect(hooks.tick).toBeDefined();
+	await hooks.tick?.();
+	expect(bridge.createProjectFile).not.toHaveBeenCalled();
+	render("", "first", undefined, { initializingWindowSource: null });
+	await hooks.tick?.();
+	expect(bridge.createProjectFile).toHaveBeenCalledOnce();
+});
+it("allows autosaves for a different source during a window handoff", async () => {
+	bridge.createProjectFile.mockResolvedValue({ success: true, path: "/projects/other.recordly" });
+	render("", "other", undefined, { initializingWindowSource: "/recordings/other.mp4" });
+	await hooks.tick?.();
+	expect(bridge.createProjectFile).toHaveBeenCalledOnce();
 });
