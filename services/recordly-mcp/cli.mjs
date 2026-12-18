@@ -3,11 +3,22 @@ import { dirname, join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
+async function readArgs(input = "{}") {
+	if (input !== "-") return input;
+	let value = "";
+	process.stdin.setEncoding("utf8");
+	for await (const chunk of process.stdin) {
+		value += chunk;
+		if (value.length > 24 * 1024 * 1024) throw Error("输入内容过大");
+	}
+	return value;
+}
+
 // Use a dedicated revocable grant. Keep the token out of shell history and process arguments.
 async function main([directory, command = "doctor", ...args]) {
 	if (!directory || directory === "--help" || command === "--help") {
 		console.log(
-			"Recordly · 本机命令行\nrecordly doctor（诊断） | list（列出工具） | describe 工具 | call 工具 [JSON 或 - 从标准输入读取] | record 秒数 JSON（隔离录窗） | serve [客户端]（stdio MCP）",
+			"Recordly · 本机命令行\nrecordly doctor（诊断） | list（列出工具） | describe 工具 | call 工具 [JSON 或 - 从标准输入读取] | record 秒数 JSON（指定窗口，仅 macOS 支持后台） | serve [客户端]（stdio MCP）",
 		);
 		return;
 	}
@@ -46,10 +57,16 @@ async function main([directory, command = "doctor", ...args]) {
 				!tools.some((t) => t.name === "start_recording")
 			)
 				throw Error("请授权录制并指定 1 到 298 秒。");
-			const input = JSON.parse(args[1] ?? "{}");
+			const input = JSON.parse(await readArgs(args[1]));
+			if (process.platform !== "darwin" && input.background === true)
+				throw Error("此平台只能录制前台窗口，请保持目标无遮挡。");
 			const start = await client.callTool({
 				name: "start_recording",
-				arguments: { ...input, background: true, maxSeconds: seconds + 2 },
+				arguments: {
+					...input,
+					background: input.background ?? process.platform === "darwin",
+					maxSeconds: seconds + 2,
+				},
 			});
 			if (start.isError) throw Error(start.content[0].text);
 			const { recordingId } = JSON.parse(start.content[0].text);
@@ -79,14 +96,7 @@ async function main([directory, command = "doctor", ...args]) {
 		if (command === "describe") return console.log(JSON.stringify(tool, null, 2));
 		if (!["doctor", "call"].includes(command)) throw Error("未知命令，使用 --help 查看帮助。");
 		const input = command === "doctor" ? "{}" : (args[1] ?? "{}");
-		let value = input;
-		if (input === "-") {
-			value = "";
-			for await (const chunk of process.stdin) {
-				value += chunk;
-				if (value.length > 24 * 1024 * 1024) throw Error("输入内容过大");
-			}
-		}
+		const value = await readArgs(input);
 		const result = await client.callTool({ name, arguments: JSON.parse(value) }, undefined, {
 			timeout: 900000,
 		});

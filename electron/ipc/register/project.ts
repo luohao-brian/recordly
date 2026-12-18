@@ -10,6 +10,7 @@ import { isTrustedRenderer } from "../../trustedRenderer";
 import { LEGACY_PROJECT_FILE_EXTENSIONS, PROJECT_FILE_EXTENSION } from "../constants";
 import { getProjectBackupPaths, writeProjectFileAtomically } from "../project/atomicSave";
 import { canonicalMediaSources } from "../project/canonicalMediaSources";
+import { windowProjectForSave } from "../../local/windowProject";
 import { createUntitledProject } from "../project/createUntitledProject";
 import {
 	prepareLibraryDeletion,
@@ -868,10 +869,14 @@ export function registerProjectHandlers() {
 			const saveContextVersion = currentProjectContextVersion;
 			try {
 				const prepared = ensureProjectDataHasProjectId(projectData);
+				const directory = await getProjectsDir();
+				const take = windowProjectForSave(directory, prepared.projectData);
 				const target = await createUntitledProject(
-					await getProjectsDir(),
+					directory,
 					JSON.stringify(prepared.projectData, null, 2),
+					take?.title,
 				);
+				take?.published(target);
 				if (currentProjectContextVersion === saveContextVersion)
 					setCurrentProjectPath(target);
 				const warning = await persistRecentMetadata(() => rememberRecentProject(target));

@@ -39,7 +39,8 @@ async function setup(t) {
 			input = new EventEmitter();
 		registerCapture({
 			media,
-			helper,
+			helper: process.execPath,
+			helperArgs: [helper],
 			input,
 			ProjectError: Error,
 			title: z.string(),

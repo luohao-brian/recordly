@@ -71,11 +71,14 @@ test("managed client filters permissions and checks revocation between calls", a
 				names.includes("start_native_recording"),
 				["local", "capture"].includes(scope),
 			);
-			if (process.platform === "darwin")
-				assert.equal(
-					names.includes("start_recording"),
-					["local", "capture"].includes(scope),
-				);
+			for (const action of [
+				"list_windows",
+				"start_recording",
+				"stop_recording",
+				"recover_recording",
+				"recording_status",
+			])
+				assert.equal(names.includes(action), ["local", "capture"].includes(scope));
 			assert.equal(names.includes("get_frames"), scope === "frames");
 			assert.equal(names.includes("trash_project"), false);
 			assert.equal(names.includes("transcribe"), ["edit", "local"].includes(scope));

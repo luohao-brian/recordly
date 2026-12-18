@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 /** Publish a complete new project without overwriting a concurrent or existing save. */
-export async function createUntitledProject(directory: string, contents: string) {
+export async function createUntitledProject(
+	directory: string,
+	contents: string,
+	title = "Untitled Project",
+) {
+	if (!/^(?!\.)[^/\\:\p{Cc}]{1,75}$/u.test(title)) throw Error("Invalid project title");
 	await fs.mkdir(directory, { recursive: true });
 	const temporary = path.join(directory, `.recordly-new-${randomUUID()}.tmp`);
 	try {
@@ -14,10 +19,7 @@ export async function createUntitledProject(directory: string, contents: string)
 			await file.close();
 		}
 		for (let suffix = 0; ; suffix++) {
-			const target = path.join(
-				directory,
-				`Untitled Project${suffix ? ` ${suffix}` : ""}.recordly`,
-			);
+			const target = path.join(directory, `${title}${suffix ? ` ${suffix}` : ""}.recordly`);
 			try {
 				await fs.link(temporary, target);
 				return target;

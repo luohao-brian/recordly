@@ -135,7 +135,7 @@ export async function ffmpeg(asset, args, ProjectError, { seekMs = 0, stdin } = 
 	}
 }
 
-function metadata(log) {
+export function metadata(log) {
 	const header = log.split("Stream mapping:")[0];
 	const duration = header.match(/^ {2}Duration: (\d+):(\d+):([.\d]+)/m);
 	const video = header.match(/^ {2}Stream #0:.*?Video: (.*)$/m)?.[1];

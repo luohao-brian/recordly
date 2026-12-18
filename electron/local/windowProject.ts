@@ -1,0 +1,44 @@
+import path from "node:path";
+
+type Receipt = {
+	recordingId: string;
+	fileName: string;
+	projectName?: string;
+	projectPending?: boolean;
+};
+let pending: { receipt: Receipt; title: string } | undefined;
+
+// The HUD opens the native editor, which auto-saves the first project with
+// its real pointer track and zooms. Bind the requested name to that save.
+export function bindWindowProject(receipt: Receipt, title: unknown) {
+	pending = undefined;
+	if (
+		typeof title !== "string" ||
+		!/^(?!\.)(?!.*[. ]$)[^/\\:<>"|?*\p{Cc}]{1,75}$/u.test(title) ||
+		/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(title)
+	)
+		return;
+	receipt.projectPending = true;
+	pending = { receipt, title };
+}
+
+export function windowProjectForSave(directory: string, project: unknown) {
+	const entry = pending;
+	if (
+		!entry ||
+		!project ||
+		typeof project !== "object" ||
+		!("videoPath" in project) ||
+		project.videoPath !== path.join(directory, "..", entry.receipt.fileName)
+	)
+		return;
+	return {
+		title: entry.title,
+		published(file: string) {
+			if (entry !== pending) return;
+			entry.receipt.projectName = path.basename(file);
+			delete entry.receipt.projectPending;
+			pending = undefined;
+		},
+	};
+}

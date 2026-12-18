@@ -1,7 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { constants } from "node:fs";
-import { lstat, open, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { openLocalFile } from "./localFile.mjs";
+import { lstat, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
@@ -24,7 +24,7 @@ const receiptSchema = z.object({
 // Receipts contain timing and recording options, never a path to follow.
 // The native helper finalizes these even if the stdio client is gone.
 async function readReceipt(path) {
-	const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+	const file = await openLocalFile(path);
 	try {
 		const stat = await file.stat();
 		if (!stat.isFile() || stat.size > 4096) throw Error("Invalid capture receipt");
@@ -41,6 +41,7 @@ export function registerCapture({
 	create,
 	ProjectError,
 	helper = join(import.meta.dirname, "window-capture"),
+	helperArgs = [],
 	input = process.stdin,
 }) {
 	let active;
@@ -107,7 +108,7 @@ export function registerCapture({
 		async ({ application, background }) => {
 			const { stdout } = await promisify(execFile)(
 				helper,
-				[...(background ? ["--background"] : []), "list", application],
+				[...helperArgs, ...(background ? ["--background"] : []), "list", application],
 				{ timeout: 10000 },
 			);
 			return JSON.parse(stdout);
@@ -135,6 +136,7 @@ export function registerCapture({
 			const child = spawn(
 				helper,
 				[
+					...helperArgs,
 					...(args.background ? ["--background"] : []),
 					...(args.microphone ? ["--microphone"] : []),
 					...(args.systemAudio ? ["--system-audio"] : []),

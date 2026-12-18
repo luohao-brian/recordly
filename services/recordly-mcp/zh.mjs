@@ -9,12 +9,12 @@ export const descriptions = {
 	set_pointer_track: "为副本设置指针轨迹。合成轨迹须标明来源，不得冒充真实操作。",
 	list_media: "列出资料库 Media 目录内的视频和音频素材。",
 	import_video: "用本地素材文件名、实测毫秒时长和新标题创建可重剪工程，保留原片。",
-	list_windows: "列出可隔离录制的窗口和标识。核对应用、PID、标题及窗口 ID 后再选择。",
+	list_windows: "按应用名或标题查找窗口。macOS 需精确应用名并核对 PID。Windows 和 Linux 需打开控制条，使用返回的窗口 ID，保持前台无遮挡。",
 	start_recording:
-		"在本次 MCP 会话中启动窗口助手。建议使用 background=true 隔离目标窗口，不采集全局光标。使用 stop_recording 收尾。",
-	recording_status: "查询本次 MCP 会话的窗口助手录制状态。",
-	stop_recording: "使用录制编号停止本会话的窗口助手，保存录制及工程。",
-	recover_recording: "尝试恢复窗口助手留下的本地录制。",
+		"按 list_windows 返回的 id 录制窗口。仅 macOS 支持 background=true。其他平台只能录制前台窗口。默认不录音。使用同一会话的 stop_recording 收尾。",
+	recording_status: "查询窗口录制状态或最近的完成回执。",
+	stop_recording: "使用录制编号停止本会话的窗口录制，保存录制及工程。",
+	recover_recording: "凭录制编号将已完成的原片恢复为新工程。Windows 和 Linux 仅支持最近一次桌面回执。",
 	inspect_audio: "在本机检查音轨、静音区间和电平。",
 	check_video: "检查视频格式、帧尺寸、时长和解码情况。",
 	open_project:

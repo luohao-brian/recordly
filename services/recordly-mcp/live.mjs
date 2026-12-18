@@ -6,6 +6,7 @@ import { registerBatch } from "./batch.mjs";
 import { registerCaptions } from "./captions.mjs";
 import { registerNativeCapture } from "./captureNative.mjs";
 
+import { registerDesktopWindows } from "./desktopWindows.mjs";
 import { registerDoctor } from "./doctor.mjs";
 import { registerEffects } from "./effects.mjs";
 import { registerExports } from "./exports.mjs";
@@ -204,6 +205,8 @@ export function registerLive({
 	registerEffects(options);
 	if (process.env.RECORDLY_EDITOR_SOCKET) {
 		registerNativeCapture(options);
+		if (process.platform !== "darwin" && media && process.argv.includes("--capture"))
+			registerDesktopWindows({ ...options, create, read, title });
 	}
 	registerWorkflow({
 		...options,

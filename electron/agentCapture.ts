@@ -1,3 +1,4 @@
+import { bindWindowProject } from "./local/windowProject";
 import { createHash } from "node:crypto";
 import { ipcMain, systemPreferences } from "electron";
 import { listCapturePickerWindows } from "./ipc/capturePickerSources";
@@ -27,6 +28,7 @@ export function registerCaptureReceipts() {
 		)
 			return;
 		completed = { recordingId: receipt.recordingId, fileName: receipt.fileName };
+		bindWindowProject(completed, receipt.projectTitle);
 	});
 }
 

@@ -14,6 +14,8 @@ type Command = {
 	lastReceipt?: typeof completed;
 	region?: { x: number; y: number; width: number; height: number };
 	recordingId?: string;
+	maxSeconds?: number;
+	projectTitle?: string;
 	microphone?: boolean;
 	webcam?: boolean;
 	systemAudio?: boolean;
@@ -22,6 +24,7 @@ type Command = {
 // The HUD owns one recorder. Keep completion separate from selection or editor
 // opens, so waiting for a manual take cannot return a previously opened project.
 let activeId: string | undefined;
+let namedTake: { id: string; title: string } | undefined;
 let completed: { recordingId: string; fileName: string } | undefined;
 
 export function agentCaptureFinished(path: string) {
@@ -31,7 +34,11 @@ export function agentCaptureFinished(path: string) {
 	};
 	activeId = undefined;
 	clearAgentRegion();
-	window.electronAPI.agentCaptureReceipt?.(completed);
+	window.electronAPI.agentCaptureReceipt?.({
+		...completed,
+		projectTitle: namedTake?.id === completed.recordingId ? namedTake.title : undefined,
+	});
+	namedTake = undefined;
 }
 
 function inputSettings(context: Recorder) {
@@ -106,6 +113,7 @@ async function checkStart(request: Command, recorder: () => Recorder) {
 
 export function useAgentCapture(context: Recorder) {
 	const current = useRef(context);
+	const limit = useRef<{ id: string; seconds: number } | null>(null);
 	const expected = useRef<ProcessedDesktopSource | null>(null);
 	// Recheck the exact source after reservation and before starting any recorder.
 	const { startRecording } = useRecorderStartup({
@@ -125,11 +133,22 @@ export function useAgentCapture(context: Recorder) {
 		start.current = startRecording;
 		if (!isBusy(context)) {
 			activeId = undefined;
+			limit.current = null;
 			clearAgentRegion();
 		} else if (!context.finalizing) {
 			activeId ??= crypto.randomUUID();
 		}
 	});
+	useLayoutEffect(() => {
+		const cap = limit.current;
+		if (!cap || !context.recording || cap.id !== activeId) return;
+		// The HUD owns the deadline even if the stdio process exits abruptly.
+		const timer = setTimeout(() => {
+			const c = current.current;
+			if (activeId === cap.id && c.recording && !c.finalizing) c.stopRecording.current();
+		}, cap.seconds * 1000);
+		return () => clearTimeout(timer);
+	}, [context.recording]);
 	useLayoutEffect(() => {
 		if (typeof window === "undefined" || !window.electronAPI?.onAgentRequest) return;
 		const handle = async (request: Command) => {
@@ -151,13 +170,26 @@ export function useAgentCapture(context: Recorder) {
 					status,
 					inputs,
 					recordingId: activeId,
-					completed: completed ?? request.lastReceipt,
+					completed:
+						request.lastReceipt?.recordingId === completed?.recordingId
+							? request.lastReceipt
+							: (completed ?? request.lastReceipt),
 				};
 			}
 			if (request.op === "start") {
 				expected.current = await checkStart(request, () => current.current);
 				const recordingId = crypto.randomUUID();
 				activeId = recordingId;
+				namedTake = request.projectTitle
+					? { id: recordingId, title: request.projectTitle }
+					: undefined;
+				if (
+					request.maxSeconds &&
+					Number.isInteger(request.maxSeconds) &&
+					request.maxSeconds > 0 &&
+					request.maxSeconds <= 300
+				)
+					limit.current = { id: recordingId, seconds: request.maxSeconds };
 				void start.current().finally(() => {
 					expected.current = null;
 					if (!current.current.recordingActive.current) {

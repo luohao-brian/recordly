@@ -1227,7 +1227,11 @@ interface Window {
 		agentSettings?: (
 			action?: import("../src/shared/editorAgent").AgentAction,
 		) => Promise<import("../src/shared/editorAgent").AgentStatus>;
-		agentCaptureReceipt?: (receipt: { recordingId: string; fileName: string }) => void;
+		agentCaptureReceipt?: (receipt: {
+			recordingId: string;
+			fileName: string;
+			projectTitle?: string;
+		}) => void;
 		onAgentRequest?: (
 			callback: import("../src/shared/editorAgent").EditorListener,
 		) => () => void;

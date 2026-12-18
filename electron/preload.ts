@@ -1181,8 +1181,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		ipcRenderer.invoke("agent-checkpoint", request),
 	agentSettings: (action?: import("../src/shared/editorAgent").AgentAction) =>
 		ipcRenderer.invoke("agent-settings", action),
-	agentCaptureReceipt: (receipt: { recordingId: string; fileName: string }) =>
-		ipcRenderer.send("agent-capture-receipt", receipt),
+	agentCaptureReceipt: (receipt: {
+		recordingId: string;
+		fileName: string;
+		projectTitle?: string;
+	}) => ipcRenderer.send("agent-capture-receipt", receipt),
 	onAgentRequest: (callback: import("../src/shared/editorAgent").EditorListener) => {
 		const listener = async (
 			_event: Electron.IpcRendererEvent,

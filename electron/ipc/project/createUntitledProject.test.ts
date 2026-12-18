@@ -25,3 +25,13 @@ it("publishes complete, uniquely named projects under concurrent creation withou
 		expect(JSON.parse(await fs.readFile(paths[i], "utf8"))).toEqual({ id: i + 1 });
 	expect((await fs.readdir(dir)).filter((p) => p.endsWith(".tmp"))).toEqual([]);
 });
+
+it("never replaces a named take or writes outside the library", async () => {
+	const dir = await fs.mkdtemp(path.join(os.tmpdir(), "recordly-named-"));
+	dirs.push(dir);
+	const first = await createUntitledProject(dir, "first", "演示");
+	const next = await createUntitledProject(dir, "next", "演示");
+	expect(path.basename(next)).toBe("演示 1.recordly");
+	expect(await fs.readFile(first, "utf8")).toBe("first");
+	await expect(createUntitledProject(dir, "bad", "../outside")).rejects.toThrow("Invalid");
+});
