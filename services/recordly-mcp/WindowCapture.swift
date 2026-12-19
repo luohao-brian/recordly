@@ -149,7 +149,9 @@ struct WindowCapture {
     let scale = min(CGFloat(filter.pointPixelScale), 3840 / frame.width, 2160 / frame.height)
     config.width = Int(frame.width * scale) / 2 * 2
     config.height = Int(frame.height * scale) / 2 * 2
-    config.minimumFrameInterval = CMTime(value: 1, timescale: 30)
+    // Match the desktop recorder for foreground interaction. Background
+    // captures have no pointer track and retain the lower resource budget.
+    config.minimumFrameInterval = CMTime(value: 1, timescale: background ? 30 : 60)
     config.showsCursor = false
     let microphone = flags.contains("--microphone")
     let systemAudio = flags.contains("--system-audio")
