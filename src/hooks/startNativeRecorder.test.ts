@@ -248,4 +248,31 @@ describe("startNativeRecorder countdown overlap", () => {
 		expect(api.startCountdown).not.toHaveBeenCalled();
 		warn.mockRestore();
 	});
+
+	it("uses the first X11 frame as the clock origin", async () => {
+		const context = createContext();
+		const started = startNativeRecorder(context, {
+			...options,
+			shouldWarmStartNativeCapture: false,
+			useNativeLinuxX11Capture: true,
+		});
+		resolveNative({ success: true, startedAtMs: 1550 });
+		await expect(started).resolves.toBe("finished");
+		expect(context.resetRecordingClock).toHaveBeenCalledWith(1550);
+		expect(api.setRecordingState).toHaveBeenCalledWith(true, 1550);
+	});
+	it.each([
+		[false, "browser-fallback"],
+		[true, "source-unavailable"],
+	])("only falls back when the X11 window still exists (unavailable=%s)", async (windowUnavailable, result) => {
+		const context = createContext();
+		const started = startNativeRecorder(context, {
+			...options,
+			shouldWarmStartNativeCapture: false,
+			useNativeLinuxX11Capture: true,
+		});
+		resolveNative({ success: false, windowUnavailable });
+		await expect(started).resolves.toBe(result);
+		expect(api.setRecordingState).not.toHaveBeenCalled();
+	});
 });

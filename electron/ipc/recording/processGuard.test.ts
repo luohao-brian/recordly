@@ -107,4 +107,26 @@ describe("recording process ownership", () => {
 			);
 		}
 	});
+
+	it("keeps the lease during a pause, a new segment, and the final remux", async () => {
+		const release = vi.fn();
+		const guard = new RecordingProcessGuard(() => release);
+		const retry = guard.wrap(async () => ({ success: true }));
+		const first = new ChildProcess();
+		let finish!: () => void;
+		await guard.wrap(async () => {
+			finish = guard.holdAcrossSegments();
+			guard.track(first);
+		})();
+		first.emit("close", 0, null);
+		expect(await retry()).toEqual(busy);
+		const second = guard.track(new ChildProcess());
+		second.emit("close", 0, null);
+		expect(await retry()).toEqual(busy);
+		expect(release).not.toHaveBeenCalled();
+		finish();
+		finish();
+		expect(release).toHaveBeenCalledOnce();
+		expect(await retry()).toEqual({ success: true });
+	});
 });

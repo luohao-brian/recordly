@@ -378,4 +378,19 @@ describe("recording startup coordination", () => {
 		expect(acquireRecorderBrowserStream).not.toHaveBeenCalled();
 		expect(api.releaseRecordingStartup).toHaveBeenCalledWith("owner");
 	});
+
+	it.each([
+		false,
+		true,
+	])("uses native X11 only when system audio is off (audio=%s)", async (systemAudioEnabled) => {
+		const context = Object.assign(createContext(), { systemAudioEnabled });
+		context.prepareRecordingStart.mockResolvedValue({
+			selectedSource: { id: "window:42:0" },
+			useNativeLinuxX11Capture: true,
+		});
+		await start(context);
+		expect(api.startCountdown).toHaveBeenCalledOnce();
+		expect(startNativeRecorder).toHaveBeenCalledTimes(systemAudioEnabled ? 0 : 1);
+		expect(acquireRecorderBrowserStream).toHaveBeenCalledTimes(systemAudioEnabled ? 1 : 0);
+	});
 });
