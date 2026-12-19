@@ -18,6 +18,7 @@ description: 使用本机或云电脑上的 Recordly 录制指定应用窗口，
 
 - 运行 `recordly doctor`。主应用未运行时，从应用程序、桌面菜单或开始菜单打开 Recordly。macOS 和 Linux 的命令在 `~/.local/bin/recordly`，Windows 在 `%APPDATA%\npm\recordly.exe`。桌面默认打开项目主页。项目卡片进入时间线，「新建录制」打开控制条，控制条右侧小房子回到主页。
 - 客户端由「设置 → Agent 接入」分别连接和撤销。只授予本次需要的范围。不要读取或修改授权库或钥匙串。macOS 录制必须有屏幕录制授权。辅助功能可选，关闭时仍可用基础指针和按键采样，极短点击可能遗漏。先用 doctor 分别核对两项。已有录屏授权时无须为录制重新授权。系统确认请用户本人完成。
+- 三端升级使用原桌面用户、原安装路径和配置目录，沿用每个客户端的已有授权。CUA 桌面保持同一应用和 MCP 入口。升级核对失败时保留原安装，检查签名和路径，避免重置权限、断开重连或为验证授权发起试录。
 - 用 `recordly list`、`recordly describe 工具名`、`recordly call 工具名 'JSON'`。私密或较长参数走 `recordly call 工具名 -` 的标准输入。MCP 使用已连接客户端的 stdio 启动命令。
 
 ## 录制单个应用
