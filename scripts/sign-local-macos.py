@@ -47,6 +47,8 @@ def identity(tmp, initialize):
             return password
     if IDENTITY.exists() or saved.returncode != 44:
         raise SystemExit("本地签名文件和钥匙串不匹配或已锁定，请恢复原身份。不会覆盖或重新生成。")
+    if Path("/Applications/Recordly.app").exists():
+        raise SystemExit("已安装的 Recordly 缺少原签名身份，请恢复原身份。升级不会创建新身份。")
     if not initialize:
         raise SystemExit("请先运行 /usr/bin/python3 scripts/sign-local-macos.py --init 初始化本机签名。")
     password = secrets.token_hex(32)

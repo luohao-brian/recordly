@@ -17,6 +17,13 @@ import {
 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import {
+	authorizationSnapshot,
+	profileIdentity,
+	profilePath,
+	verifyUpgrade,
+} from "./upgrade-authorization.mjs";
 
 const marker = ".recordly-local-install.json";
 const digest = async (file) =>
@@ -106,8 +113,24 @@ async function verifyBundle(paths) {
 }
 
 // A per-user installation belongs to the desktop user, independently of the image.
-function environmentRecord(paths, version, recordedAt = new Date().toISOString()) {
-	const app = join(paths.app, process.platform === "win32" ? "Recordly.exe" : "recordly");
+export function environmentRecord(paths, version, current, platform = process.platform) {
+	const app = join(paths.app, platform === "win32" ? "Recordly.exe" : "recordly");
+	const entrypoints = [paths.launcher, app];
+	const mcp = { id: "recordly", transport: "stdio", entrypoint: 0, args: ["serve", "cli"] };
+	const previous = current && JSON.parse(current);
+	if (previous) {
+		const entry = previous.entries?.[0];
+		if (
+			previous.entries?.length !== 1 ||
+			entry?.id !== "recordly" ||
+			entry.scope !== "user" ||
+			!isDeepStrictEqual(entry.entrypoints, entrypoints) ||
+			(entry.mcp != null && !isDeepStrictEqual(entry.mcp, mcp))
+		)
+			throw Error("CUA 应用或 MCP 入口发生变化，保留原登记。");
+	}
+	const recordedAt =
+		previous?.entries[0].version === version ? previous.recorded_at : new Date().toISOString();
 	return (
 		JSON.stringify({
 			schema_version: 2,
@@ -122,8 +145,8 @@ function environmentRecord(paths, version, recordedAt = new Date().toISOString()
 					version,
 					artifact_sha256: null,
 					artifact_format: null,
-					entrypoints: [paths.launcher, app],
-					mcp: { id: "recordly", transport: "stdio", entrypoint: 0, args: ["serve", "cli"] },
+					entrypoints,
+					mcp,
 					purpose: "Record an application window and edit or export video.",
 					usage: {
 						environment:
@@ -166,17 +189,16 @@ async function installed() {
 // Also used to adopt a verified installation made before software discovery.
 export async function registerDesktop() {
 	const { paths, note } = await installed();
+	profileIdentity(profilePath(), note.profile);
 	const version = await verifyBundle(paths);
 	const skill = await readFile("skills/recordly/SKILL.md");
-	if (note.record && (await inspect(paths.record)) && (await inspect(paths.skill))) {
-		const current = await readFile(paths.record, "utf8");
-		if (
-			current === environmentRecord(paths, version, JSON.parse(current).recorded_at) &&
-			(await readFile(paths.skill)).equals(skill)
-		)
-			return;
-	}
-	const additions = { skill, record: environmentRecord(paths, version) };
+	const current = (await inspect(paths.record)) && (await readFile(paths.record, "utf8"));
+	const record = environmentRecord(paths, version, current);
+	const additions = {};
+	if (!(await inspect(paths.skill)) || !(await readFile(paths.skill)).equals(skill))
+		additions.skill = skill;
+	if (current !== record) additions.record = record;
+	if (!Object.keys(additions).length) return;
 	const saved = [],
 		placed = [],
 		temporary = [];
@@ -283,6 +305,9 @@ export async function installDesktop(folder, cli) {
 		staged[key] = file + "." + stage + (win && key === "shortcut" ? ".lnk" : ".tmp");
 	}
 	if (existing) await ensureStopped(paths);
+	const profile = profilePath();
+	const profileId = profileIdentity(profile, old.profile);
+	const before = await authorizationSnapshot(profile);
 	try {
 		await cp(folder, staged.app, {
 			recursive: true,
@@ -331,7 +356,7 @@ export async function installDesktop(folder, cli) {
 				{ mode: 0o644 },
 			);
 		}
-		const note = { product: "local.recordly.desktop" };
+		const note = { product: "local.recordly.desktop", profile: profileId };
 		for (const [key, file] of entries) {
 			if (key === "record") continue;
 			if (key !== "app") note[key] = await digest(staged[key]);
@@ -344,19 +369,22 @@ export async function installDesktop(folder, cli) {
 			placed.push(file);
 		}
 		const version = await verifyBundle(paths);
+		await verifyUpgrade(profile, paths.launcher, before);
 		if (paths.record) {
-			await writeFile(staged.record, environmentRecord(paths, version), {
-				flag: "wx",
-				mode: 0o600,
-			});
-			note.record = await digest(staged.record);
-			if (await inspect(paths.record)) {
-				const bak = staged.record + ".bak";
-				await rename(paths.record, bak);
-				saved.push([paths.record, bak]);
+			const current = (await inspect(paths.record)) && (await readFile(paths.record, "utf8"));
+			const next = environmentRecord(paths, version, current);
+			if (next === current) note.record = old.record;
+			else {
+				await writeFile(staged.record, next, { flag: "wx", mode: 0o600 });
+				note.record = await digest(staged.record);
+				if (current !== null) {
+					const bak = staged.record + ".bak";
+					await rename(paths.record, bak);
+					saved.push([paths.record, bak]);
+				}
+				await rename(staged.record, paths.record);
+				placed.push(paths.record);
 			}
-			await rename(staged.record, paths.record);
-			placed.push(paths.record);
 		}
 		await writeFile(join(paths.app, marker), JSON.stringify(note), { flag: "wx", mode: 0o600 });
 		console.log(version, join(paths.app, appExe), paths.launcher, paths.skill);
