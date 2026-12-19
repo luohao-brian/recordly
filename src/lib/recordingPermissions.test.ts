@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { requestMissingRecordingPermissions } from "./recordingPermissions";
+import {
+	hasRequiredRecordingPermissions,
+	requestMissingRecordingPermissions,
+} from "./recordingPermissions";
 
 describe("requestMissingRecordingPermissions", () => {
 	let api: Record<string, ReturnType<typeof vi.fn>>;
@@ -19,20 +22,32 @@ describe("requestMissingRecordingPermissions", () => {
 	});
 	afterEach(() => vi.unstubAllGlobals());
 
-	it("asks for Screen Recording first and leaves Accessibility for the next attempt", async () => {
+	it("asks only for missing screen capture access", async () => {
 		await requestMissingRecordingPermissions();
 		expect(api.openScreenRecordingPreferences).toHaveBeenCalledOnce();
 		expect(api.requestAccessibilityPermission).not.toHaveBeenCalled();
 	});
 
-	it("prompts for Accessibility once Screen Recording is granted", async () => {
+	it("keeps recording available after an update without prompting for optional Accessibility", async () => {
 		api.getScreenRecordingPermissionStatus.mockResolvedValue({
 			success: true,
 			status: "granted",
 		});
 		await requestMissingRecordingPermissions();
 		expect(api.openScreenRecordingPreferences).not.toHaveBeenCalled();
-		expect(api.requestAccessibilityPermission).toHaveBeenCalledOnce();
+		expect(await hasRequiredRecordingPermissions()).toBe(true);
+		expect(api.getAccessibilityPermissionStatus).not.toHaveBeenCalled();
+		expect(api.requestAccessibilityPermission).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		"denied",
+		"unknown",
+		"not-determined",
+		"restricted",
+	])("keeps capture blocked without screen permission (%s)", async (status) => {
+		api.getScreenRecordingPermissionStatus.mockResolvedValue({ success: true, status });
+		expect(await hasRequiredRecordingPermissions()).toBe(false);
 	});
 
 	it("reports when Screen Recording settings cannot open", async () => {

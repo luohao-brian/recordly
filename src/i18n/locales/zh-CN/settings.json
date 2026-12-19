@@ -570,7 +570,7 @@
 		"screen": "屏幕录制",
 		"screenDescription": "捕获屏幕、窗口和选定区域。",
 		"accessibility": "辅助功能",
-		"accessibilityDescription": "跟踪光标并突出显示点击。",
+		"accessibilityDescription": "可选。增强光标识别。关闭时仍可录屏并采样鼠标按键，极短点击可能遗漏。",
 		"microphone": "麦克风",
 		"microphoneDescription": "录制你的声音。启用麦克风时会请求访问权限。",
 		"camera": "摄像头",

@@ -17,8 +17,6 @@ export function permissionIssues(permissions) {
 		issues.push(
 			"桌面应用尚未取得屏幕录制权限。请在系统设置 → 隐私与安全性 → 屏幕与系统录音中允许 Recordly，然后重启应用。",
 		);
-	if (permissions.accessibility !== true)
-		issues.push("录制指针和点击轨迹需要在系统设置 → 隐私与安全性 → 辅助功能中允许 Recordly。");
 	return issues;
 }
 export function registerDoctor({ tool, root, media, send }) {
@@ -56,6 +54,9 @@ export function registerDoctor({ tool, root, media, send }) {
 					process.platform === "darwin" &&
 					process.argv.includes("--capture") &&
 					(await check(join(import.meta.dirname, "window-capture"), constants.X_OK)),
+				...(bridge?.permissions?.accessibility === false
+					? { cursorNote: "辅助功能未启用。可使用基础指针和按键采样，极短点击可能遗漏。" }
+					: {}),
 				issues: [
 					!projectsReadable && "请检查工程目录访问权限",
 					media && !mediaReadable && "请检查素材目录访问权限",

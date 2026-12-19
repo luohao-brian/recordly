@@ -81,7 +81,7 @@ afterEach(() => {
 it.each([
 	["granted", true, true],
 	["denied", true, false],
-	["granted", false, false],
+	["granted", false, true],
 ] as const)("uses macOS consent on a fresh packaged install (screen=%s, accessibility=%s)", async (status, trusted, ready) => {
 	vi.stubEnv("DEV", false);
 	const home = vi.fn();
@@ -97,7 +97,7 @@ it.each([
 	expect(await hooks.render(useRecorderPreferences).preparePermissions()).toBe(ready);
 	expect(home).not.toHaveBeenCalled();
 	expect(screen).toHaveBeenCalledTimes(status === "denied" ? 1 : 0);
-	expect(accessibility).toHaveBeenCalledTimes(!trusted ? 1 : 0);
+	expect(accessibility).not.toHaveBeenCalled();
 });
 const flush = async () => {
 	await Promise.resolve();

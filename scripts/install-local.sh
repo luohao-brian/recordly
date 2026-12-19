@@ -13,6 +13,11 @@ codesign --verify --strict --deep -R="$requirement" "$build"
 if [[ -e "$app" ]]; then
   designated=$(codesign -d -r- "$app" 2>&1 | sed -n 's/^designated => //p')
   [[ "$designated" == "$requirement"* ]]
+  next=$(codesign -d -r- "$build" 2>&1 | sed -n 's/^designated => //p')
+  if [[ "$designated" != "$next" ]]; then
+    echo "本机签名要求发生变化，已保留当前安装及其授权。请使用原签名身份重新构建。" >&2
+    exit 1
+  fi
   codesign --verify --strict -R="$designated" "$build"
 fi
 if pgrep -x 'Recordly' >/dev/null; then
