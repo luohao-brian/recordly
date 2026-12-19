@@ -34,6 +34,43 @@ async function setup(t, scope) {
 	return { dir, entry, file };
 }
 
+test("offline upgrade checks every existing binding without writing grants or exposing them", async (t) => {
+	const { dir, entry, file } = await setup(t, "read");
+	const run = (profile = dir) =>
+		promisify(execFile)(process.execPath, [entry, dir, "--verify-upgrade", profile]);
+	const grants = JSON.parse(await readFile(file, "utf8"));
+	const token = randomUUID();
+	grants.opencode = structuredClone(grants.cli);
+	grants.opencode.scope = "local";
+	grants.opencode.connection.env.RECORDLY_AGENT_TOKEN = token;
+	grants.opencode.hash = createHash("sha256").update(token).digest("hex");
+	const previous = JSON.stringify(grants);
+	await writeFile(file, previous);
+	assert.equal((await run()).stdout.trim(), "Recordly grants OK");
+	assert.equal(await readFile(file, "utf8"), previous);
+	await assert.rejects(run(dir + "-other"), /已停止升级/);
+	for (const change of [
+		(g) => (g.connection.command = "other"),
+		(g) => (g.connection.args[0] = "other"),
+		(g) => (g.connection.env.RECORDLY_EDITOR_SOCKET = editorEndpoint(dir + "-other")),
+		(g) => (g.scope = "unknown"),
+		(g) => (g.hash = ""),
+	]) {
+		const data = JSON.parse(previous);
+		change(data.opencode);
+		await writeFile(file, JSON.stringify(data));
+		await assert.rejects(run(), /已停止升级/);
+	}
+	await writeFile(file, token);
+	await assert.rejects(run(), (error) => !error.stderr.includes(token) && error.stdout === "");
+	await writeFile(file, "{}");
+	await run();
+	assert.equal(await readFile(file, "utf8"), "{}");
+	await rm(file);
+	await run();
+	await assert.rejects(readFile(file), { code: "ENOENT" });
+});
+
 test("CLI discovery, read-only calls, stdio serving and revocation", async (t) => {
 	const { dir, entry, file } = await setup(t, "read");
 	const run = async (...args) =>

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { verifyInstalledGrants } from "./authorization.mjs";
 
 async function readArgs(input = "{}") {
 	if (input !== "-") return input;
@@ -23,17 +24,26 @@ async function main([directory, command = "doctor", ...args]) {
 		return;
 	}
 	if (command === "--version") return console.log("Recordly 2.0.0");
+	const server = join(import.meta.dirname, "server.mjs");
+	if (command === "--verify-upgrade") {
+		// Never pass a parser error or registry contents through to installation logs.
+		if (
+			directory !== args[0] ||
+			!(await verifyInstalledGrants(directory, server).catch(() => false))
+		)
+			throw Error("新版无法沿用当前用户的客户端授权，已停止升级。");
+		return console.log("Recordly grants OK");
+	}
 	const grants = JSON.parse(await readFile(join(directory, "clients.json"), "utf8"));
 	const clientId = command === "serve" ? (args[0] ?? "cli") : "cli";
 	const connection = Object.hasOwn(grants, clientId) ? grants[clientId]?.connection : null;
 	if (!connection) throw Error("请先在 Recordly → 设置 → Agent 接入中连接相应的客户端。");
-	const server = join(import.meta.dirname, "server.mjs");
 	if (
 		connection.args[0] !== server ||
 		connection.command !== process.execPath ||
 		dirname(connection.args[0]) !== import.meta.dirname
 	)
-		throw Error("应用已移动或更新，请重新连接命令行。");
+		throw Error("当前应用路径与授权记录不一致，请核对本机版安装位置。");
 	const env = { ...process.env, ...connection.env };
 	if (command === "serve") {
 		Object.assign(process.env, connection.env);
