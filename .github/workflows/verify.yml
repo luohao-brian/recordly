@@ -65,6 +65,15 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run setup
           npm test -- electron/local/ electron/agentConnections.test.ts electron/agentCapture.test.ts electron/appPaths.test.ts electron/gpuSwitches.test.ts electron/ffmpegSourceClearance.test.mjs electron/ipc/recording/handlers/nativeStart.test.ts electron/ipc/recording/linuxX11.test.ts electron/ipc/recording/linuxX11Args.test.ts electron/ipc/recording/processGuard.test.ts electron/ipc/register/recording.test.ts electron/ipc/cursor/interaction.test.ts electron/ipc/cursor/telemetry.test.ts electron/ipc/ffmpeg/binary.test.ts electron/ipc/project/createUntitledProject.test.ts electron/ipc/register/projectSaveContext.test.ts src/hooks/useRecorderCaptureSetup.test.ts src/hooks/useRecorderStartup.test.ts src/hooks/startNativeRecorder.test.ts src/hooks/agentCapture.test.ts src/components/video-editor/hooks/useAutoApplyZooms.test.ts src/components/video-editor/project/useProjectSaveActions.test.ts src/i18n/locale.test.ts electron/native/wgc-capture/framePadding.test.ts
+      - name: Check Windows GUI console lifetime and redirected streams
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          if not defined VSROOT exit /b 1
+          call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          node scripts/build-local-windows.mjs --gui-only || exit /b 1
+          node --test scripts/windows-gui.test.mjs
       - name: Check screen consent, button fallback and first-save zooms
         run: npm test -- src/lib/recordingPermissions.test.ts src/hooks/useRecorderPreferences.test.ts electron/ipc/cursor/monitor.test.ts electron/ipc/recording/macVideoOrigin.test.ts src/components/video-editor/timeline/recordingZooms.test.ts
       - name: Check install paths, grant binding, CLI and live stdio routing
