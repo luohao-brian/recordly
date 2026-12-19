@@ -66,6 +66,22 @@ import {
 	writeCursorTelemetry,
 } from "./telemetry";
 
+it("waits for macOS window geometry instead of adding a desktop-relative starting point", () => {
+	const platform = process.platform;
+	try {
+		Object.defineProperty(process, "platform", { value: "darwin" });
+		setSelectedSource({ id: "window:123:0", name: "Window" });
+		setSelectedWindowBounds(null);
+		expect(getNormalizedCursorPoint()).toBeNull();
+		setSelectedWindowBounds({ x: -20, y: -80, width: 100, height: 200 });
+		expect(getNormalizedCursorPoint()).toEqual({ cx: 0.2, cy: 0.4 });
+	} finally {
+		Object.defineProperty(process, "platform", { value: platform });
+		setSelectedSource(null);
+		setSelectedWindowBounds(null);
+	}
+});
+
 describe("Windows window cursor coordinates", () => {
 	const platform = process.platform;
 	const source = { id: "window:123:0", name: "Window" };

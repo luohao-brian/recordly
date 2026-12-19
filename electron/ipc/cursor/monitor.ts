@@ -23,23 +23,45 @@ export function emitCursorStateChanged(cursorType: CursorVisualType) {
 	});
 }
 
+let buttons: number | undefined;
+const mouseButtons = [1, 2, 3] as const;
+
+function updateButtons(next: number) {
+	const previous = buttons;
+	buttons = next;
+	// A button already held at startup is not a press in this recording.
+	if (previous === undefined) return;
+	for (const button of mouseButtons) {
+		const bit = 1 << (button - 1);
+		if ((previous ^ next) & bit) {
+			if (next & bit) recordCursorMouseDown(button);
+			else recordCursorMouseUp(button);
+		}
+	}
+}
+
 export function handleCursorMonitorStdout(chunk: Buffer) {
 	setNativeCursorMonitorOutputBuffer(nativeCursorMonitorOutputBuffer + chunk.toString());
 	const lines = nativeCursorMonitorOutputBuffer.split(/\r?\n/);
 	setNativeCursorMonitorOutputBuffer(lines.pop() ?? "");
 
 	for (const line of lines) {
+		const snapshot = line.match(/^BUTTONS:([0-7])$/);
+		if (snapshot) {
+			updateButtons(Number(snapshot[1]));
+			continue;
+		}
 		const interactionMatch = line.match(/^INTERACTION:(mousedown|mouseup)(?::([123]))?$/);
 		if (interactionMatch) {
-			if (interactionMatch[1] === "mouseup") {
-				const button = Number(interactionMatch[2]);
-				recordCursorMouseUp(
-					button === 1 || button === 2 || button === 3 ? button : undefined,
-				);
-			} else {
-				const button = Number(interactionMatch[2]);
-				recordCursorMouseDown(button === 2 || button === 3 ? button : 1);
+			const up = interactionMatch[1] === "mouseup";
+			if (up && !interactionMatch[2]) {
+				buttons = undefined;
+				recordCursorMouseUp(undefined);
+				continue;
 			}
+			const bit = 1 << (Number(interactionMatch[2] ?? 1) - 1);
+			buttons ??= up ? bit : 0;
+			updateButtons(up ? buttons & ~bit : buttons | bit);
 			continue;
 		}
 
@@ -54,6 +76,7 @@ export function handleCursorMonitorStdout(chunk: Buffer) {
 }
 
 export function stopNativeCursorMonitor() {
+	buttons = undefined;
 	setCurrentCursorVisualType("arrow");
 
 	if (!nativeCursorMonitorProcess) {
@@ -131,7 +154,9 @@ export async function startNativeCursorMonitor() {
 			}
 		});
 
-		if (spawned.stdout) spawned.stdout.on("data", handleCursorMonitorStdout);
+		spawned.stdout?.on("data", (chunk: Buffer) => {
+			if (nativeCursorMonitorProcess === spawned) handleCursorMonitorStdout(chunk);
+		});
 		if (spawned.stderr) {
 			spawned.stderr.on("data", () => {
 				// Drain stderr so helper logging cannot block the process.

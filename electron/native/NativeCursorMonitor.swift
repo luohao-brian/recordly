@@ -281,7 +281,10 @@ func elementLooksTextual(_ element: AXUIElement) -> Bool {
 		|| (actions.contains(kAXPressAction as String) && metadata.contains("text"))
 }
 
+let canInspectElements = AXIsProcessTrusted()
+
 func accessibilityCursorMatch() -> String? {
+	guard canInspectElements else { return nil }
 	let hoveredChain = ancestorChain(startingAt: currentElement())
 	let focusedChain = ancestorChain(startingAt: focusedElement())
 
@@ -461,22 +464,41 @@ let mouseEventTypes: [CGEventType] = [
 let mouseEventMask = mouseEventTypes.reduce(CGEventMask(0)) { mask, type in
 	mask | (CGEventMask(1) << type.rawValue)
 }
-let mouseEventTap = CGEvent.tapCreate(
+let mouseEventTap = (canInspectElements || CGPreflightListenEventAccess()) ? CGEvent.tapCreate(
 	tap: .cgSessionEventTap,
 	place: .headInsertEventTap,
 	options: .listenOnly,
 	eventsOfInterest: mouseEventMask,
 	callback: mouseInteractionCallback,
 	userInfo: nil
-)
+) : nil
 if let mouseEventTap,
 	let eventTapSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, mouseEventTap, 0) {
 	CFRunLoopAddSource(CFRunLoopGetMain(), eventTapSource, .commonModes)
 	CGEvent.tapEnable(tap: mouseEventTap, enable: true)
-} else {
-	fputs("Mouse interaction event tap unavailable; click telemetry disabled\n", stderr)
-	fflush(stderr)
 }
+
+// A session tap may exist but be disabled, including at startup. Use the
+// current button state only while events aren't being delivered. Both paths
+// run on the main queue, so a handoff cannot race a pending button callback.
+var lastButtonMask: Int?
+let buttonSampler = DispatchSource.makeTimerSource(queue: .main)
+buttonSampler.schedule(deadline: .now(), repeating: .milliseconds(8), leeway: .milliseconds(1))
+buttonSampler.setEventHandler {
+	if let mouseEventTap, CGEvent.tapIsEnabled(tap: mouseEventTap) {
+		lastButtonMask = nil
+		return
+	}
+	let mask = (CGEventSource.buttonState(.combinedSessionState, button: .left) ? 1 : 0)
+		| (CGEventSource.buttonState(.combinedSessionState, button: .right) ? 2 : 0)
+		| (CGEventSource.buttonState(.combinedSessionState, button: .center) ? 4 : 0)
+	if mask != lastButtonMask {
+		lastButtonMask = mask
+		print("BUTTONS:\(mask)")
+		fflush(stdout)
+	}
+}
+buttonSampler.resume()
 
 var lastState = ""
 func emitStateIfNeeded() {

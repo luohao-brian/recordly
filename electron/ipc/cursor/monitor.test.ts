@@ -9,11 +9,28 @@ vi.mock("./interaction", () => ({ recordCursorMouseDown: vi.fn(), recordCursorMo
 
 import { currentCursorVisualType, setNativeCursorMonitorOutputBuffer } from "../state";
 import { recordCursorMouseDown, recordCursorMouseUp } from "./interaction";
-import { handleCursorMonitorStdout } from "./monitor";
+import { handleCursorMonitorStdout, stopNativeCursorMonitor } from "./monitor";
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	stopNativeCursorMonitor();
 	setNativeCursorMonitorOutputBuffer("");
+});
+
+it("keeps exactly one pair per press when the native tap drops and recovers", () => {
+	handleCursorMonitorStdout(Buffer.from("BUTTONS:0\nBUTT"));
+	handleCursorMonitorStdout(Buffer.from("ONS:1\nINTERACTION:mousedown:1\nBUTTONS:1\n"));
+	handleCursorMonitorStdout(Buffer.from("BUTTONS:0\nINTERACTION:mouseup:1\n"));
+	handleCursorMonitorStdout(Buffer.from("BUTTONS:6\nBUTTONS:4\nBUTTONS:0\n"));
+	expect(vi.mocked(recordCursorMouseDown).mock.calls).toEqual([[1], [2], [3]]);
+	expect(vi.mocked(recordCursorMouseUp).mock.calls).toEqual([[1], [2], [3]]);
+});
+
+it("starts each recording from the current buttons without inventing a press", () => {
+	handleCursorMonitorStdout(Buffer.from("BUTTONS:0\n"));
+	stopNativeCursorMonitor();
+	handleCursorMonitorStdout(Buffer.from("BUTTONS:1\nBUTTONS:8\nBUTTONS:1\n"));
+	expect(recordCursorMouseDown).not.toHaveBeenCalled();
 });
 
 it("preserves left/right/middle button transitions across fragmented native output", () => {
