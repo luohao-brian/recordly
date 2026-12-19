@@ -17,7 +17,7 @@ description: 使用本机或云电脑上的 Recordly 录制指定应用窗口，
 ## 连接
 
 - 运行 `recordly doctor`。主应用未运行时，从应用程序、桌面菜单或开始菜单打开 Recordly。macOS 和 Linux 的命令在 `~/.local/bin/recordly`，Windows 在 `%APPDATA%\npm\recordly.exe`。桌面默认打开项目主页。项目卡片进入时间线，「新建录制」打开控制条，控制条右侧小房子回到主页。
-- 客户端由「设置 → Agent 接入」分别连接和撤销。只授予本次需要的范围。不要读取或修改授权库或钥匙串。在 macOS 上录屏和记录指针需要分别授予录屏和辅助功能权限。系统确认请用户本人完成。
+- 客户端由「设置 → Agent 接入」分别连接和撤销。只授予本次需要的范围。不要读取或修改授权库或钥匙串。macOS 录制必须有屏幕录制授权。辅助功能可选，关闭时仍可用基础指针和按键采样，极短点击可能遗漏。先用 doctor 分别核对两项。已有录屏授权时无须为录制重新授权。系统确认请用户本人完成。
 - 用 `recordly list`、`recordly describe 工具名`、`recordly call 工具名 'JSON'`。私密或较长参数走 `recordly call 工具名 -` 的标准输入。MCP 使用已连接客户端的 stdio 启动命令。
 
 ## 录制单个应用
@@ -43,7 +43,9 @@ Linux 本地 X11 单窗口录制默认按窗口 ID 采集，系统音频应关�
 
 ### 所有平台的控制条
 
-需要桌面控制条或暂停、恢复时，确认窗口无遮挡，打开新建录制，再用 list_capture_sources、native_recording_status 和 start_native_recording。音视频设置与控制条保持一致。通过 recordingId 控制暂停、恢复、停止，并用 wait_for_recording 确认完成。
+前台窗口助手以 60 fps 为采集目标，实际帧率取决于窗口刷新和系统负载。首次保存和恢复录制时默认按点击生成自动镜头，传 `autoZoom:false` 可关闭。用 inspect_project 查看原工程的 zooms，保留原工程直接导出。后台模式仍以 30 fps 为目标。
+
+需要桌面控制条、桌面自动缩放偏好或暂停、恢复时，确认窗口无遮挡，打开新建录制，再用 list_capture_sources、native_recording_status 和 start_native_recording。音视频设置与控制条保持一致。通过 recordingId 控制暂停、恢复、停止，并用 wait_for_recording 确认完成。
 
 ## 编辑和验收
 

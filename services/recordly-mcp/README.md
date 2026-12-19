@@ -63,6 +63,10 @@ A display or Wayland portal selection requires the explicit native workflow. Win
 
 ## Foreground window input on macOS
 
+The desktop toolbar and MCP require macOS screen recording consent. Accessibility improves pointer recognition and is optional. When the event tap is unavailable, Recordly samples the current mouse buttons during capture. This can miss presses shorter than one sampling interval.
+
+The standalone foreground helper targets 60 fps. It saves automatic zoom regions from recorded clicks using the editor's default motion preset. Pass `autoZoom: false` to leave the timeline unzoomed. The receipt preserves that choice through recovery. Use the native recorder for desktop preferences or pause and resume. The separate background helper continues to target 30 fps without pointer tracking.
+
 Use `background: false` for both `list_windows` and `start_recording`. Keep the selected application in front and its window stationary. ScreenCaptureKit isolates the video. With existing input permissions, the helper listens only for movement and left-button events delivered to that process and checks the receiving window, foreground application and bounds. Without event access it polls global cursor state, which can miss short or application-directed clicks. A successful UI action alone does not establish that a press was recorded. Check the visible samples and press/release pairs in the recording’s local cursor file before evaluating automatic zooms.
 
 ## Working without focus
