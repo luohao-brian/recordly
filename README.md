@@ -61,6 +61,12 @@ recordly list
 
 Linux 和 macOS 的命令位于 `~/.local/bin`，Windows 位于 `%APPDATA%\npm`。如果目录不在 PATH 中，请使用完整路径。Linux 和 Windows 先打开「新建录制」控制条。使用 MCP 录制前台操作时，在 `list_windows` 和 `start_recording` 两步都使用 `background: false`。详见 [MCP 使用说明](services/recordly-mcp/README.md) 与 [录制 Skill](skills/recordly/SKILL.md)。
 
+### Windows 远程终端启动
+
+从 PowerShell 或 CUA 的短时终端打开桌面版时，运行 `recordly open`。启动器在创建桌面进程之前就禁止 Electron 连接当前控制台，命令返回即可结束终端。桌面就绪后运行 `recordly doctor` 检查 `desktop.connected`。启动命令不打开工程、不申请权限，也不启动录制。
+
+从开始菜单或直接运行 `Recordly.exe` 时，桌面主进程也会在初始化时脱离控制台。Windows 关闭伪控制台时会向仍连接的应用发送关闭事件，因此终端需要立即退出时优先使用 `recordly open`。CLI 和 `recordly serve cli` 保留标准输入输出，MCP 客户端控制各自服务进程的生命周期。
+
 ## 在同一目录维护
 
 直接编辑 [界面](src)、[桌面端](electron)、[CLI 与 MCP](services/recordly-mcp) 和 [Skill](skills/recordly)。本地修改用普通的 `git diff`、`git add`、`git commit` 和 `git push` 管理。新增文件和修改社区代码都只需维护一份源码。

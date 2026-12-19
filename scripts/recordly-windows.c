@@ -5,7 +5,29 @@
 #include <wchar.h>
 #include <stdio.h>
 
-int wmain(void) {
+// A short-lived shell can close its console before Electron even loads JS.
+// For an explicit GUI launch prevent attachment in WinMain itself. Leave
+// normal CLI and MCP launches synchronous with their inherited streams.
+static int open_desktop(const wchar_t *exe, wchar_t *cmd, wchar_t *dir) {
+    int len = swprintf(cmd, 32768, L"\"%ls\"", exe);
+    if (len < 0 || len >= 32768) return 2;
+    if (wcscpy_s(dir, 32768, exe)) return 2;
+    *wcsrchr(dir, L'\\') = L'\0';
+    SetEnvironmentVariableW(L"ELECTRON_RUN_AS_NODE", NULL);
+    if (!SetEnvironmentVariableW(L"ELECTRON_NO_ATTACH_CONSOLE", L"1")) return 2;
+    STARTUPINFOW si = {0};
+    PROCESS_INFORMATION pi = {0};
+    si.cb = sizeof(si);
+    if (!CreateProcessW(exe, cmd, NULL, NULL, FALSE, 0, NULL, dir, &si, &pi)) {
+        fwprintf(stderr, L"Recordly could not open (%lu)\n", GetLastError());
+        return 1;
+    }
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return 0;
+}
+
+int wmain(int argc, wchar_t **argv) {
     wchar_t local[32768], roaming[32768], exe[32768], cmd[32768];
     DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", local, 32768);
     if (!n || n >= 32768) return 2;
@@ -20,12 +42,13 @@ int wmain(void) {
     }
     int len = swprintf(exe, 32768, L"%ls\\Programs\\Recordly Local\\Recordly.exe", local);
     if (len < 0 || len >= 32768) return 2;
+    SetEnvironmentVariableW(L"NODE_OPTIONS", NULL);
+    SetEnvironmentVariableW(L"NODE_PATH", NULL);
+    if (argc == 2 && wcscmp(argv[1], L"open") == 0) return open_desktop(exe, cmd, local);
     len = swprintf(cmd, 32768,
         L"\"%ls\" \"%ls\\Programs\\Recordly Local\\resources\\recordly-mcp\\cli.mjs\" "
         L"\"%ls\\RecordlyDesktop\\mcp\"%ls", exe, local, roaming, tail);
     if (len < 0 || len >= 32768) return 2;
-    SetEnvironmentVariableW(L"NODE_OPTIONS", NULL);
-    SetEnvironmentVariableW(L"NODE_PATH", NULL);
     if (!SetEnvironmentVariableW(L"ELECTRON_RUN_AS_NODE", L"1")) return 2;
     STARTUPINFOW si = {0};
     PROCESS_INFORMATION pi = {0};
