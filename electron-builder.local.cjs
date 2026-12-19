@@ -39,6 +39,9 @@ module.exports = {
 	],
 	extraResources: [
 		...config.extraResources,
+		...(win
+			? [{ from: ".tmp/local-native/win32-x64/recordly-gui.node", to: "recordly-gui.node" }]
+			: []),
 		{ from: "docs/licenses/clipy", to: "licenses/clipy" },
 		...(mac
 			? [

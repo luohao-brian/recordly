@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
+import headers from "node-api-headers";
 import {
 	assertNativeHelperManifest,
 	updateNativeHelperManifest,
@@ -38,6 +39,13 @@ function compile(exe, sources, libraries = [], cxx = true) {
 	);
 }
 compile(resolve(".tmp/recordly-launcher.exe"), [resolve("scripts/recordly-windows.c")], [], false);
+compile(
+	join(folder, "recordly-gui.node"),
+	["/LD", "/I" + headers.include_dir, resolve("electron/native/windows-gui/console.c")],
+	[],
+	false,
+);
+if (process.argv[2] === "--gui-only") process.exit(0);
 const nativeTest = join(objects, "wgc-window-region-test.exe");
 compile(nativeTest, [resolve("electron/native/wgc-capture/tests/window_region_test.cpp")]);
 execFileSync(nativeTest, [], { stdio: "inherit", windowsHide: true });

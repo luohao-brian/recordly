@@ -57,7 +57,11 @@ else if (action === "install") {
 	process.env.RECORDLY_LOCAL_BUILD = "1";
 	// The standalone recorder does not require a speech model or network access.
 	process.env.WHISPER_RUNTIME_ALLOW_MISSING = "1";
-	if (!existsSync("node_modules/vite/bin/vite.js")) deps();
+	if (
+		!existsSync("node_modules/vite/bin/vite.js") ||
+		(win && !existsSync("node_modules/node-api-headers/include/node_api.h"))
+	)
+		deps();
 	if (!existsSync("services/recordly-mcp/node_modules/@modelcontextprotocol/sdk"))
 		deps("--prefix", "services/recordly-mcp");
 	if (!existsSync("node_modules/electron/path.txt")) node("node_modules/electron/install.js");
@@ -89,5 +93,12 @@ else if (action === "install") {
 		if (!readFileSync(binary).equals(readFileSync(join("node_modules", tool))))
 			throw Error("打包后的媒体程序与核验版本不一致。");
 	}
+	if (
+		win &&
+		!readFileSync(".tmp/local-native/win32-x64/recordly-gui.node").equals(
+			readFileSync(join(folder, "resources/recordly-gui.node")),
+		)
+	)
+		throw Error("打包后的桌面启动模块与编译结果不一致。");
 	console.log("Recordly 本机版构建完成", folder);
 }

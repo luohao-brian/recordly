@@ -6,11 +6,11 @@ import {
 	cp,
 	lstat,
 	mkdir,
-	readFile,
 	readdir,
-	rmdir,
+	readFile,
 	rename,
 	rm,
+	rmdir,
 	stat,
 	symlink,
 	writeFile,
@@ -277,6 +277,8 @@ async function ensureStopped(paths) {
 
 export async function installDesktop(folder, cli) {
 	const win = process.platform === "win32";
+	if (win && !(await inspect(join(folder, "resources", "recordly-gui.node")))?.isFile())
+		throw Error("缺少 Windows 桌面启动模块，请重新构建本机版。");
 	const paths = currentPaths();
 	const softwareRoot = win
 		? join(process.env.ProgramData, "my-cua", "software")

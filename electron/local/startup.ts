@@ -3,6 +3,11 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
 import { libraryPaths } from "./storage";
+import { detachWindowsGui } from "./windowsGui";
+
+if (process.platform === "win32" && app.isPackaged && process.env.RECORDLY_LOCAL_BUILD === "1") {
+	detachWindowsGui();
+}
 
 if (app.isPackaged) delete process.env.VITE_DEV_SERVER_URL;
 const { media, exportsDir, profileDir } = libraryPaths(
