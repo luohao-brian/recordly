@@ -5,6 +5,7 @@ import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { registerCapture } from "./capture.mjs";
@@ -28,7 +29,7 @@ if(args.at(-3)==="777")setTimeout(finish,60);
 process.stdin.on("end",finish).resume();
 `;
 
-async function setup(t) {
+async function setup(t, register = registerCapture) {
 	const media = await mkdtemp(join(tmpdir(), "recordly-capture-"));
 	t.after(() => rm(media, { recursive: true, force: true }));
 	const helper = join(media, "fixture.cjs");
@@ -37,7 +38,7 @@ async function setup(t) {
 	function connect() {
 		const handlers = new Map(),
 			input = new EventEmitter();
-		registerCapture({
+		register({
 			media,
 			helper: process.execPath,
 			helperArgs: [helper],
@@ -47,9 +48,9 @@ async function setup(t) {
 			tool(name, _description, schema, handler) {
 				handlers.set(name, (args) => handler(z.object(schema).parse(args)));
 			},
-			async create(videoPath, durationMs, title, webcam) {
+			async create(videoPath, durationMs, title, webcam, zooms) {
 				if (title === "taken") throw Error("title collision");
-				projects.push({ videoPath, durationMs, title, webcam });
+				projects.push({ videoPath, durationMs, title, webcam, zooms });
 				return { name: title + ".recordly", revision: "a".repeat(64) };
 			},
 		});
@@ -159,4 +160,74 @@ test("recovery refuses symlinks and invalid IDs", async (t) => {
 		call("recover_recording", { recordingId: "../../invalid", title: "Unsafe" }),
 	);
 	assert.equal(projects.length, 0);
+});
+
+test("window helper forwards the automatic zoom opt-out and preserves the original recording", async (t) => {
+	const { connect, projects } = await setup(t);
+	const { call } = connect();
+	await call("start_recording", { ...start, autoZoom: false });
+	const result = await call("stop_recording");
+	assert.equal(JSON.parse(await readFile(result.videoPath, "utf8"))[0], "--no-auto-zoom");
+	assert.equal(projects.length, 1);
+	assert.equal(result.state, "completed");
+});
+
+test("bundled window recovery uses the editor algorithm once, only on a valid opted-in track", async (t) => {
+	const { build } = await import("esbuild");
+	const out = await mkdtemp(join(tmpdir(), "recordly-bundled-capture-"));
+	t.after(() => rm(out, { recursive: true, force: true }));
+	const outfile = join(out, "capture.mjs");
+	await build({
+		entryPoints: [join(import.meta.dirname, "capture.mjs")],
+		bundle: true,
+		format: "esm",
+		platform: "node",
+		outfile,
+	});
+	const bundled = await import(pathToFileURL(outfile).href);
+	const { connect, projects, media } = await setup(t, bundled.registerCapture);
+	const { call } = connect();
+	const track = [2000, 7000, 12000].flatMap((timeMs, i) => {
+		const point = { cx: (i + 1) / 4, cy: 0.65, cursorVisible: true };
+		return [
+			{ ...point, timeMs, interactionType: "click" },
+			{ ...point, timeMs: timeMs + 36, interactionType: "mouseup" },
+		];
+	});
+	for (const [autoZoom, data, count] of [
+		[true, track, 3],
+		[false, track, 0],
+		[undefined, track, 0],
+		[true, [], 0],
+		[true, [{ ...track[0], cx: "invalid" }], 0],
+	]) {
+		const id = randomUUID();
+		const file = join(media, "recording-" + id + ".mp4");
+		await writeFile(file, "fixture");
+		await writeFile(file + ".cursor.json", JSON.stringify(data));
+		await writeFile(
+			file + ".capture.json",
+			JSON.stringify({
+				autoZoom,
+				durationMs: 15000,
+				microphone: false,
+				systemAudio: false,
+				audioTracks: 0,
+			}),
+		);
+		const request = { recordingId: id, title: "Recovered" };
+		const before = projects.length;
+		await call("recover_recording", request);
+		await call("recover_recording", request);
+		assert.equal(projects.length, before + 1);
+		const regions = projects.at(-1).zooms ?? [];
+		assert.equal(regions.length, count);
+		if (count) {
+			assert.deepEqual(
+				regions.map((r) => r.focus.cx),
+				[0.25, 0.5, 0.75],
+			);
+			assert.ok(regions.every((r) => r.mode === "auto" && r.focusSpace === "source"));
+		}
+	}
 });

@@ -2,7 +2,6 @@ import type { Span } from "dnd-timeline";
 import { type Dispatch, type MutableRefObject, type SetStateAction, useCallback } from "react";
 import {
 	clampFocusToDepth,
-	DEFAULT_AUTO_ZOOM_DEPTH,
 	DEFAULT_ZOOM_DEPTH,
 	type EditorEffectSection,
 	type ZoomDepth,
@@ -10,6 +9,7 @@ import {
 	type ZoomMode,
 	type ZoomRegion,
 } from "../types";
+import { suggestedZoomRegion } from "../timeline/recordingZooms";
 import { getZoomFocusSpace } from "../videoPlayback/focusUtils";
 
 interface UseZoomRegionCommandsParams {
@@ -90,16 +90,11 @@ export function useZoomRegionCommands({
 
 	const handleZoomSuggested = useCallback(
 		(span: Span, focus: ZoomFocus, mode: ZoomMode = "auto") => {
-			const depth = mode === "manual" ? DEFAULT_ZOOM_DEPTH : DEFAULT_AUTO_ZOOM_DEPTH;
-			const newRegion: ZoomRegion = {
-				id: `zoom-${nextZoomIdRef.current++}`,
-				startMs: Math.round(span.start),
-				endMs: Math.round(span.end),
-				depth,
-				focus: clampFocusToDepth(focus, depth),
-				focusSpace: "source",
+			const newRegion = suggestedZoomRegion(
+				`zoom-${nextZoomIdRef.current++}`,
+				{ ...span, focus },
 				mode,
-			};
+			);
 			setZoomRegions((current) => [...current, newRegion]);
 		},
 		[nextZoomIdRef, setZoomRegions],

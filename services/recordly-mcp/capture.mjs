@@ -8,6 +8,7 @@ import { z } from "zod";
 
 const recordingId = z.string().uuid();
 const receiptSchema = z.object({
+	autoZoom: z.boolean().optional(),
 	durationMs: z.int().positive(),
 	webcamOffsetMs: z.int().optional(),
 	audioTracks: z.int().nonnegative(),
@@ -20,6 +21,41 @@ const receiptSchema = z.object({
 		})
 		.optional(),
 });
+
+const pointerTrack = z
+	.array(
+		z.object({
+			timeMs: z.int().nonnegative(),
+			cx: z.number().min(0).max(1),
+			cy: z.number().min(0).max(1),
+			interactionType: z.enum(["move", "click", "mouseup"]),
+			cursorVisible: z.boolean(),
+		}),
+	)
+	.max(65536);
+
+async function windowZooms(videoPath, durationMs) {
+	// Only the foreground helper produces this sidecar. A missing or damaged
+	// track must not prevent recovery of the finished recording.
+	let samples;
+	try {
+		const file = await openLocalFile(videoPath + ".cursor.json");
+		try {
+			const stat = await file.stat();
+			if (stat.nlink !== 1 || stat.size > 8 * 1024 * 1024) return [];
+			samples = pointerTrack.parse(JSON.parse(await file.readFile("utf8")));
+		} finally {
+			await file.close();
+		}
+	} catch {
+		return [];
+	}
+	if (!samples.some((s) => s.cursorVisible && s.interactionType === "click")) return [];
+	const { recordingZooms } = await import(
+		"../../src/components/video-editor/timeline/recordingZooms.ts"
+	);
+	return recordingZooms(samples, durationMs);
+}
 
 // Receipts contain timing and recording options, never a path to follow.
 // The native helper finalizes these even if the stdio client is gone.
@@ -87,7 +123,16 @@ export function registerCapture({
 					timeOffsetMs: info.webcamOffsetMs,
 				}
 			: undefined;
-		const project = await create(result.videoPath, result.durationMs, projectTitle, webcam);
+		const zooms = info.autoZoom
+			? await windowZooms(result.videoPath, result.durationMs)
+			: undefined;
+		const project = await create(
+			result.videoPath,
+			result.durationMs,
+			projectTitle,
+			webcam,
+			zooms,
+		);
 		const temp = receipt + "." + randomUUID() + ".tmp";
 		try {
 			await writeFile(temp, JSON.stringify({ ...info, project }), {
@@ -122,6 +167,7 @@ export function registerCapture({
 			pid: z.int().positive(),
 			title,
 			background: z.boolean().default(false),
+			autoZoom: z.boolean().default(true),
 			microphone: z.boolean().default(false),
 			systemAudio: z.boolean().default(false),
 			webcam: z.boolean().default(false),
@@ -141,6 +187,7 @@ export function registerCapture({
 					...(args.microphone ? ["--microphone"] : []),
 					...(args.systemAudio ? ["--system-audio"] : []),
 					...(args.webcam ? ["--webcam"] : []),
+					...(args.autoZoom === false ? ["--no-auto-zoom"] : []),
 					String(args.id),
 					String(args.pid),
 					String(args.maxSeconds),

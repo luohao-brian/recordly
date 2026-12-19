@@ -307,13 +307,14 @@ tool(
 	async (args) => saveCopy(await prepare(args), args.title),
 	false,
 );
-const create = (videoPath, endMs, title, webcam) =>
+const create = (videoPath, endMs, title, webcam, zoomRegions) =>
 	saveCopy(
 		{
 			version: 2,
 			videoPath,
 			editor: {
 				...(webcam ? { webcam } : {}),
+				...(zoomRegions ? { zoomRegions } : {}),
 				aspectRatio: "16:9",
 				wallpaper: "#edf2f7",
 				borderRadius: 12,

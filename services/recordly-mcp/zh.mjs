@@ -11,7 +11,7 @@ export const descriptions = {
 	import_video: "用本地素材文件名、实测毫秒时长和新标题创建可重剪工程，保留原片。",
 	list_windows: "按应用名或标题查找窗口。macOS 需精确应用名并核对 PID。Windows 和 Linux 需打开控制条，使用返回的窗口 ID，保持前台无遮挡。",
 	start_recording:
-		"按 list_windows 返回的 id 录制窗口。仅 macOS 支持 background=true。其他平台只能录制前台窗口。默认不录音。使用同一会话的 stop_recording 收尾。",
+		"按 list_windows 返回的 id 录制窗口。macOS 前台窗口助手默认按点击生成缩放，可传 autoZoom=false 关闭。仅 macOS 支持 background=true。默认不录音。使用同一会话的 stop_recording 收尾。",
 	recording_status: "查询窗口录制状态或最近的完成回执。",
 	stop_recording: "使用录制编号停止本会话的窗口录制，保存录制及工程。",
 	recover_recording: "凭录制编号将已完成的原片恢复为新工程。Windows 和 Linux 仅支持最近一次桌面回执。",
