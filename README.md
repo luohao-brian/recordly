@@ -11,7 +11,7 @@
 | 系统 | 额外构建要求 | 安装目录 |
 | --- | --- | --- |
 | macOS arm64 | Xcode 命令行工具、pkg-config | `/Applications/Recordly.app` |
-| Linux x64 | GCC、G++、GNU Make、NASM、pkg-config、Perl、binutils 和 Electron 桌面依赖。限制用户命名空间的系统还需要系统管理的 Chromium 沙箱 | `~/.local/opt/recordly` |
+| Linux x64 | GCC、G++、GNU Make、NASM、pkg-config、Perl、binutils、XCB 与 XCB SHM 开发包（Ubuntu 的 `libxcb1-dev`、`libxcb-shm0-dev`）和 Electron 桌面依赖。限制用户命名空间的系统还需要系统管理的 Chromium 沙箱 | `~/.local/opt/recordly` |
 | Windows x64 | 从带有 MSVC 和 Windows SDK 的 x64 开发者命令行启动。媒体工具需要 MSYS2 UCRT64 的 GCC、NASM、pkgconf 和 MSYS 的 Bash、Make、Perl、diffutils、tar、gzip、xz。自定义安装路径用 `RECORDLY_MSYS2_ROOT` 指向 MSYS2 根目录 | `%LOCALAPPDATA%\Programs\Recordly Local` |
 
 ~~~sh
@@ -24,6 +24,10 @@ npm run build:local
 构建脚本会安装缺失的依赖。无法直接访问社区仓库的构建机，可将 `RECORDLY_RESOURCE_ARCHIVE` 指向仅含锁文件中 `local_files` 路径的 ZIP。脚本会验证资源路径与 Git 内容哈希。依赖包、Electron 和编译 FFmpeg 所需的源码需另行准备。
 
 Windows 的录制、鼠标监测和 GPU 导出程序从本地源码编译到 `.tmp/local-native`，打包时校验构建清单，上游锁定文件原样保留。Linux 的自动化窗口录制以 X11 为准。Wayland 需要通过系统选择器授权，独立鼠标轨迹依赖可选的 PipeWire 组件。Linux 和 Windows 的本机包没有内置 Whisper。
+
+Linux 本机版在本地 X11 会话录制单个窗口且关闭系统音频时，使用内置的离线 FFmpeg 按窗口 ID 取帧，目标为 60 fps。安装 `xwininfo`（Ubuntu 的 `x11-utils`）用于读取窗口几何信息，`xdotool` 可在鼠标静止时读取起始位置。已编译旧版的用户需要重新构建媒体工具和应用。原片不含系统箭头，编辑器依据独立轨迹绘制平滑指针、波纹和自动缩放。保持窗口大小不变，避免最小化或遮挡。实际更新速度取决于应用绘制、桌面合成和硬件负载。
+
+录制显示器、区域或系统音频时沿用原有路径。需要诊断兼容性时可设置 `RECORDLY_X11_CAPTURE=0` 重新启动应用，恢复浏览器录制。旧工程的指针显示设置保持原样。
 
 保存工程并退出应用，再运行 `npm run install:local`。macOS 保持原有签名校验流程。Linux 和 Windows 使用当前用户目录，安装桌面入口、CLI 和 Skill，升级时保留原有本机版备份。Windows 本机构建未签名。
 

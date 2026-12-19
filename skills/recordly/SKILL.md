@@ -31,6 +31,8 @@ description: 使用本机或云电脑上的 Recordly 录制指定应用窗口，
 
 Windows 按窗口范围裁切显示器时，遮挡物也可能进入画面。带时限和工程名的窗口命令会在录制期间隐藏控制条，通过 `recording_status` 检查状态，用 `stop_recording` 提前结束。手动录制仍显示控制条。
 
+Linux 本地 X11 单窗口录制默认按窗口 ID 采集，系统音频应关闭。原片不含系统箭头时，检查 `showCursor` 为 `true`，核对 `cursorSmoothing`、鼠标落点与自动镜头。在录制期间保持窗口大小不变。暂停后仍需使用同一窗口。Wayland、系统音频或浏览器回退的表现取决于捕获后端。
+
 拿到回执后，先用 `inspect_project` 核对工程版本、片段、`zooms` 和 `cursorClickEffect`。首次保存会等编辑器处理轨迹和自动缩放设置。默认点击效果为 `ripple`。Linux 原片已含系统指针时，`showCursor: false` 只关闭额外的指针图层，仍可显示波纹。验收默认效果时直接导出原工程，再在副本上关闭波纹对照。手动指定镜头或重新运行自动缩放会改变验收结果。
 
 ### macOS

@@ -55,6 +55,8 @@ Open the recording toolbar and check `native_recording_status`. The launcher is 
 
 Windows can capture a display crop, including anything covering the selected window. For a timed, named window command the toolbar hides during capture. Monitor the recording by ID and stop it through the same session or let the timer stop it. Manual recordings keep the toolbar.
 
+On local Linux X11 displays, single-window takes with system audio off use the bundled XCB grabber when available. Keep the selected window visible at a fixed size. The 60 fps target is a capture cadence. Check decoded timestamps and visible frame changes separately. For cursor-free sources, verify `showCursor`, `cursorSmoothing`, and click locations using the original project. To isolate the pointer, compare a ripple-free copy with a second copy that also sets `showCursor` to `false`.
+
 The editor waits for the initial clip, cursor data and automatic zoom decision before publishing the first project revision. Inspect that revision before making edits. Named window projects start with click ripples. If the source already contains the OS pointer, `showCursor: false` suppresses the extra pointer sprite while click effects still render. To check the defaults, export the original first and compare it with a copy that changes only `cursorClickEffect` to `none`.
 
 A display or Wayland portal selection requires the explicit native workflow. Window IDs cannot select displays. Only macOS provides the separate background window helper.
