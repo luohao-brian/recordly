@@ -7,7 +7,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { MAC_SOURCE_ARCHIVES, sourceArchive } from "./build-redistributable-ffmpeg.mjs";
 
-export const PINNED_BUILD_ID = "recordly-ffmpeg-8.1.2-x264-libvpx-zlib-offline-v3";
+export const pinnedBuildId = (platform) =>
+	platform === "linux"
+		? "recordly-ffmpeg-8.1.2-x264-libvpx-zlib-xcb-offline-v4"
+		: "recordly-ffmpeg-8.1.2-x264-libvpx-zlib-offline-v3";
 export const PINNED_SOURCE_ARCHIVES = Object.freeze([
 	...MAC_SOURCE_ARCHIVES,
 	{
@@ -73,7 +76,11 @@ function nativeTools(platform) {
 	if (platform === "linux") {
 		const nasm = process.env.RECORDLY_NASM_DIR;
 		const search = nasm ? `/usr/bin:/bin:${path.resolve(nasm)}` : "/usr/bin:/bin";
-		return { bash: "/bin/bash", objdump: "/usr/bin/objdump", env: { PATH: search } };
+		const env = { PATH: search };
+		if (process.env.RECORDLY_XCB_PKGCONFIG) {
+			env.RECORDLY_XCB_PKGCONFIG = path.resolve(process.env.RECORDLY_XCB_PKGCONFIG);
+		}
+		return { bash: "/bin/bash", objdump: "/usr/bin/objdump", env };
 	}
 	const msys = path.resolve(process.env.RECORDLY_MSYS2_ROOT || "C:/msys64");
 	const bash = path.join(msys, "usr/bin/bash.exe");
@@ -118,7 +125,9 @@ async function inspectBinary(binary, tools, platform) {
 				? /^[\w.-]+\.dll$/i.test(library) &&
 					(/^(?:api|ext)-ms-win-/i.test(library) ||
 						existsSync(path.join(tools.env.SystemRoot, "System32", library)))
-				: /^(?:libc|libm|libpthread|libdl|librt)\.so\.\d+$/.test(library);
+				: /^(?:libc|libm|libpthread|libdl|librt)\.so\.\d+$/.test(library) ||
+					library === "libxcb.so.1" ||
+					library === "libxcb-shm.so.0";
 		if (!systemLibrary)
 			throw new Error(`Non-system dynamic dependency in ${binary}: ${library}`);
 	}
@@ -199,6 +208,11 @@ export async function buildPinnedFfmpeg({ root, platform, arch, work }) {
 	console.log(`[ffmpeg-source] Building ${target}. Log: ${log}`);
 	await run(tools.bash, args, { cwd: work, env }, log);
 
+	if (platform === "linux") {
+		const ffmpeg = path.join(work, "ffmpeg", "ffmpeg");
+		const devices = await run(ffmpeg, ["-hide_banner", "-devices"], { env: tools.env });
+		if (!/\bx11grab\b/.test(devices)) throw new Error("Missing XCB window capture device");
+	}
 	const binaries = {};
 	const binaryHashes = {};
 	const dependencies = {};
@@ -222,7 +236,7 @@ export async function buildPinnedFfmpeg({ root, platform, arch, work }) {
 		await fs.copyFile(path.join(work, from), path.join(evidence, to));
 	}
 	const record = {
-		buildId: PINNED_BUILD_ID,
+		buildId: pinnedBuildId(platform),
 		platform,
 		arch,
 		sources: PINNED_SOURCE_ARCHIVES,

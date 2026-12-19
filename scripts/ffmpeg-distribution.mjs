@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { chmod, copyFile, mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import { PINNED_BUILD_ID, supportsPinnedBuild } from "./build-pinned-ffmpeg.mjs";
+import { pinnedBuildId, supportsPinnedBuild } from "./build-pinned-ffmpeg.mjs";
 import {
 	buildMacFfmpeg,
 	MAC_BUILD_ID,
@@ -82,7 +82,7 @@ export function verifyFfmpegDistribution(
 			bytes,
 			manifest,
 			platform,
-			platform === "win32" && manifest.buildId !== PINNED_BUILD_ID
+			platform === "win32" && manifest.buildId !== pinnedBuildId(platform)
 				? windowsFfmpegContentSha256
 				: undefined,
 		)
@@ -110,7 +110,7 @@ export function verifyFfmpegDistribution(
 			}
 		}
 	} else if (
-		!(supportsPinnedBuild(platform, arch) && manifest.buildId === PINNED_BUILD_ID) &&
+		!(supportsPinnedBuild(platform, arch) && manifest.buildId === pinnedBuildId(platform)) &&
 		APPROVED_FFMPEG_BINARIES[`${platform}-${arch}`] !== manifest.sha256
 	) {
 		throw new Error(`Unapproved FFmpeg distribution for ${platform}/${arch}.`);
@@ -136,7 +136,8 @@ export function verifyFfprobeDistribution(
 	{ platform = process.platform, arch = process.arch, metadataPath = binaryPath } = {},
 ) {
 	const manifest = JSON.parse(readFileSync(`${metadataPath}.distribution.json`, "utf8"));
-	const pinned = supportsPinnedBuild(platform, arch) && manifest.buildId === PINNED_BUILD_ID;
+	const pinned =
+		supportsPinnedBuild(platform, arch) && manifest.buildId === pinnedBuildId(platform);
 	const legacy =
 		platform === "win32" && arch === "x64" && manifest.sha256 === windowsFfprobeSha256;
 	if (
@@ -214,7 +215,7 @@ async function ensureWindowsFfprobe(root) {
 	const binaryPath = path.join(root, "node_modules/ffprobe-static/bin/win32/x64/ffprobe.exe");
 	try {
 		const verified = verifyFfprobeDistribution(binaryPath, { platform: "win32", arch: "x64" });
-		if (verified.buildId === PINNED_BUILD_ID) return verified;
+		if (verified.buildId === pinnedBuildId("win32")) return verified;
 		const manifest = { ...verified, contentSha256: windowsFfprobeContentSha256 };
 		await writeFile(
 			`${binaryPath}.distribution.json`,

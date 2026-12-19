@@ -7,6 +7,7 @@ prefix="$PWD/prefix"
 ffmpeg_ldflags="-L$prefix/lib"
 export PKG_CONFIG_PATH="$prefix/lib/pkgconfig"
 export PKG_CONFIG_LIBDIR="$PKG_CONFIG_PATH"
+pkg_flags=--static
 
 case "$target" in
   win32-x64)
@@ -21,7 +22,11 @@ case "$target" in
     x264_target=(--host=x86_64-linux-gnu --enable-pic)
     vpx_target=x86_64-linux-gcc
     executable_suffix=
-    ffmpeg_target=(--target-os=linux --enable-pthreads)
+    # Codecs stay static. XCB is supplied by the desktop, as it is for Electron.
+    pkg_flags=
+    export PKG_CONFIG_LIBDIR="$PKG_CONFIG_PATH:${RECORDLY_XCB_PKGCONFIG:-$(pkg-config --variable pc_path pkg-config)}"
+    pkg-config --exists xcb xcb-shm || { echo "Install libxcb1-dev and libxcb-shm0-dev" >&2; exit 1; }
+    ffmpeg_target=(--target-os=linux --enable-pthreads --enable-libxcb --enable-libxcb-shm)
     ;;
   *)
     echo "Unsupported FFmpeg build target: $target" >&2
@@ -63,7 +68,7 @@ set -x
 (
   cd ffmpeg
   ./configure --prefix="$prefix" --arch=x86_64 "${ffmpeg_target[@]}" \
-    --pkg-config-flags=--static --disable-autodetect --disable-nonfree --enable-gpl \
+    --pkg-config-flags="$pkg_flags" --disable-autodetect --disable-nonfree --enable-gpl \
     --enable-version3 --enable-static --disable-shared --enable-libx264 --enable-libvpx --enable-zlib \
     --extra-cflags="-I$prefix/include" --extra-ldflags="$ffmpeg_ldflags" \
     --disable-network --disable-ffplay --disable-doc --disable-debug

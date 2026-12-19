@@ -3,7 +3,7 @@ import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PINNED_BUILD_ID, withPinnedFfmpegWorkspace } from "../scripts/build-pinned-ffmpeg.mjs";
+import { pinnedBuildId, withPinnedFfmpegWorkspace } from "../scripts/build-pinned-ffmpeg.mjs";
 import { assertFfmpegSourceClearance } from "../scripts/ffmpeg-source-clearance.mjs";
 import { updateNativeHelperManifest } from "../scripts/native-helper-manifest.mjs";
 import beforePack from "../scripts/prepare-distribution-notices.mjs";
@@ -124,7 +124,7 @@ describe("FFmpeg packaging source clearance", () => {
 				JSON.stringify({
 					schemaVersion: 1,
 					...target,
-					buildId: PINNED_BUILD_ID,
+					buildId: pinnedBuildId(target.platform),
 					sha256,
 				}),
 			);
@@ -133,7 +133,7 @@ describe("FFmpeg packaging source clearance", () => {
 			path.join(sources, "build.json"),
 			JSON.stringify({
 				...target,
-				buildId: PINNED_BUILD_ID,
+				buildId: pinnedBuildId(target.platform),
 				binaryHashes: { ffmpeg: hashes.ffmpeg, ffprobe: hashes.ffmpeg },
 			}),
 		);
@@ -156,6 +156,11 @@ describe("FFmpeg packaging source clearance", () => {
 });
 
 describe("pinned FFmpeg build workspace", () => {
+	it("requires a fresh Linux XCB build without invalidating the Windows package", () => {
+		expect(pinnedBuildId("linux")).toContain("-xcb-offline-");
+		expect(pinnedBuildId("win32")).toBe("recordly-ffmpeg-8.1.2-x264-libvpx-zlib-offline-v3");
+		expect(pinnedBuildId("linux")).not.toBe(pinnedBuildId("win32"));
+	});
 	it.each([
 		false,
 		true,

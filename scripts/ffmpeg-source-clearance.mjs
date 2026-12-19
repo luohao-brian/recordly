@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
 	PINNED_BUILD_FILES,
-	PINNED_BUILD_ID,
 	PINNED_SOURCE_ARCHIVES,
+	pinnedBuildId,
 	supportsPinnedBuild,
 } from "./build-pinned-ffmpeg.mjs";
 import { verifyFfmpegDistribution, verifyFfprobeDistribution } from "./ffmpeg-distribution.mjs";
@@ -32,12 +32,12 @@ export function assertFfmpegSourceClearance({
 			...target,
 			metadataPath: probeMetadata,
 		});
-		if (main.buildId !== PINNED_BUILD_ID || probe.buildId !== PINNED_BUILD_ID) {
+		if (main.buildId !== pinnedBuildId(platform) || probe.buildId !== pinnedBuildId(platform)) {
 			throw new Error("Both executables must come from Recordly's pinned build.");
 		}
 		const evidence = JSON.parse(readFileSync(path.join(sources, "build.json"), "utf8"));
 		if (
-			evidence.buildId !== PINNED_BUILD_ID ||
+			evidence.buildId !== pinnedBuildId(platform) ||
 			evidence.platform !== platform ||
 			evidence.arch !== arch ||
 			evidence.binaryHashes?.ffmpeg !== main.sha256 ||
