@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import { desktopPaths, environmentRecord } from "./install-desktop.mjs";
 import { authorizationSnapshot, profileIdentity, profilePath } from "./upgrade-authorization.mjs";
 
@@ -86,18 +87,38 @@ test(
 		const dir = join(profilePath(home, {}, "linux"), "mcp");
 		const registry = join(dir, "clients.json");
 		const record = join(home, ".local/share/my-cua/software/recordly.environment.json");
+		// The fixture executable is a shell script. Give its isolated installer
+		// process a deterministic /proc response without changing the host.
+		const fixture = join(home, "fixture-platform.mjs");
+		await writeFile(
+			fixture,
+			`
+			import fs from "node:fs/promises";
+			import { syncBuiltinESMExports } from "node:module";
+			const read = fs.readFile;
+			fs.readFile = (file, ...args) =>
+				file === "/proc/sys/kernel/apparmor_restrict_unprivileged_userns"
+					? Promise.resolve("0")
+					: read(file, ...args);
+			syncBuiltinESMExports();
+		`,
+		);
 		const run = (action, overrides) =>
-			execFileSync(process.execPath, ["scripts/desktop-local.mjs", action], {
-				env: {
-					...process.env,
-					HOME: home,
-					XDG_CONFIG_HOME: "",
-					XDG_DATA_HOME: "",
-					RECORDLY_OUTPUT: home,
-					...overrides,
+			execFileSync(
+				process.execPath,
+				["--import", pathToFileURL(fixture).href, "scripts/desktop-local.mjs", action],
+				{
+					env: {
+						...process.env,
+						HOME: home,
+						XDG_CONFIG_HOME: "",
+						XDG_DATA_HOME: "",
+						RECORDLY_OUTPUT: home,
+						...overrides,
+					},
+					stdio: "pipe",
 				},
-				stdio: "pipe",
-			});
+			);
 		await mkdir(dir, { recursive: true });
 		const granted = JSON.stringify({ cli: { scope: "read" } });
 		await writeFile(registry, granted);
