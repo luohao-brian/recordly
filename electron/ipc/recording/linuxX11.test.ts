@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
 	getSources: vi.fn(),
 	bounds: vi.fn(),
 	dir: vi.fn(),
+	duration: vi.fn(),
 	save: vi.fn(),
 	pause: vi.fn(),
 	resume: vi.fn(),
@@ -45,6 +46,7 @@ vi.mock("../cursor/telemetry", () => ({
 }));
 vi.mock("../ffmpeg/binary", () => ({ getFfmpegBinaryPath: async () => "encoder" }));
 vi.mock("../utils", () => ({ getRecordingsDir: mocks.dir }));
+vi.mock("./diagnostics", () => ({ probeVideoStreamDuration: mocks.duration }));
 vi.mock("./mac", () => ({ finalizeStoredVideo: mocks.save }));
 
 class FakeEncoder extends EventEmitter {
@@ -80,6 +82,7 @@ describe("X11 recording lifetime", () => {
 		children = [];
 		files = [];
 		manifest = "";
+		mocks.duration.mockResolvedValue({ durationSeconds: 1.083333 });
 		mocks.dir.mockResolvedValue(root);
 		mocks.getSources.mockResolvedValue([mocks.source]);
 		mocks.bounds.mockResolvedValue({ width: 501, height: 301 });
@@ -131,6 +134,7 @@ describe("X11 recording lifetime", () => {
 		expect(await setX11CapturePaused(true)).toEqual({ success: true });
 		await setX11CapturePaused(true);
 		expect(mocks.pause).toHaveBeenCalledOnce();
+		expect(mocks.pause).toHaveBeenCalledWith(origin + 1083);
 		expect(await start()).toMatchObject({ success: false });
 		mocks.bounds.mockResolvedValueOnce({ width: 601, height: 401 });
 		expect(await setX11CapturePaused(false)).toMatchObject({ success: false });

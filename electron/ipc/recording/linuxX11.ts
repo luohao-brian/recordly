@@ -18,6 +18,7 @@ import {
 } from "../state";
 import type { SelectedSource } from "../types";
 import { getRecordingsDir } from "../utils";
+import { probeVideoStreamDuration } from "./diagnostics";
 import { x11WindowArgs, x11WindowTarget } from "./linuxX11Args";
 import { finalizeStoredVideo } from "./mac";
 import { attachNativeCaptureStdinLifecycle } from "./nativeCaptureCommand";
@@ -169,7 +170,7 @@ class X11Capture {
 		const change = this.control.then(async () => {
 			if (this.failure) throw this.failure;
 			if (paused && this.segment) {
-				const boundary = Date.now();
+				const segment = this.segment;
 				try {
 					await this.finishPart();
 				} catch (error) {
@@ -177,6 +178,15 @@ class X11Capture {
 					this.interrupted();
 					throw error;
 				}
+				// FFmpeg polls for q and can capture several more frames before closing.
+				// Every following cursor timestamp must include those frames.
+				const closedAt = Date.now();
+				const file = path.join(this.directory, this.parts[this.parts.length - 1]);
+				const duration = (await probeVideoStreamDuration(file))?.durationSeconds;
+				const boundary =
+					duration && duration > 0
+						? (await segment.ready) + Math.round(duration * 1000)
+						: closedAt;
 				pauseCursorCaptureAtBoundary(boundary);
 			} else if (!paused && !this.segment) {
 				if ((await verifyWindow(this.source)) !== this.size)
