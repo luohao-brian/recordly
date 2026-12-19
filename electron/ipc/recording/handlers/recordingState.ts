@@ -15,6 +15,8 @@ import {
 import { getSourceArea } from "../../sourceArea";
 import {
 	isCursorCaptureActive,
+	nativeCaptureOutputBuffer,
+	nativeScreenRecordingActive,
 	selectedSource,
 	setCursorCaptureStartTimeMs,
 	setIsCursorCaptureActive,
@@ -26,6 +28,7 @@ import {
 import { recordingFocus } from "../focus";
 import { isLinuxPortalCaptureActive } from "../linuxPortal";
 import { seedX11Cursor } from "../linuxX11";
+import { macVideoOrigin } from "../macVideoOrigin";
 import { setRecordingZoomShortcutActive } from "../zoomShortcut";
 
 import type { RecordingHandlerContext } from "./handlerContext";
@@ -46,7 +49,11 @@ function startRecordingCursorCapture(recordingStartedAtMs?: number) {
 	setIsCursorCaptureActive(true);
 	clearActiveCursorTelemetry();
 	setPendingCursorSamples([]);
-	setCursorCaptureStartTimeMs(startedAtMs);
+	const origin =
+		process.platform === "darwin" && nativeScreenRecordingActive
+			? macVideoOrigin(nativeCaptureOutputBuffer, now)
+			: undefined;
+	setCursorCaptureStartTimeMs(origin ?? startedAtMs);
 	resetCursorCaptureClock();
 	setLinuxCursorScreenPoint(null);
 	setLastLeftClick(null);

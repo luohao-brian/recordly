@@ -733,6 +733,7 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 				self.pauseStartedHostTime = nil
 				self.lastResumeHostTime = resumedHostTime
 				self.isPaused = false
+				self.reportVideoClock()
 				continuation.resume(returning: true)
 			}
 		}
@@ -824,6 +825,7 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 			frameCount += 1
 			if frameCount == 1 {
 				// Signal readiness only after AVAssetWriter has accepted a real frame.
+				reportVideoClock()
 				print("Recording started")
 				fflush(stdout)
 			}
@@ -1280,6 +1282,18 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		NSError(domain: "RecordlyCapture", code: 10, userInfo: [
 			NSLocalizedDescriptionKey: "Recording could not be finalized (writer status \(status.rawValue))",
 		])
+	}
+
+	// The UI may finish countdown or webcam setup well after the first accepted
+	// frame. Publish the wall-clock origin of the actual video timeline, including
+	// any pause spent warming up under the countdown.
+	private func reportVideoClock() {
+		guard firstSampleTime != .zero else { return }
+		let now = CMClockGetTime(CMClockGetHostTimeClock())
+		let elapsed = (now - firstSampleTime - accumulatedPausedDuration).seconds
+		guard elapsed.isFinite, elapsed >= 0 else { return }
+		let origin = Date().timeIntervalSince1970 - elapsed
+		print("VIDEO_ORIGIN_MS:\(Int64((origin * 1000).rounded()))")
 	}
 
 	private func adjustedPresentationTime(for sampleBuffer: CMSampleBuffer, outputType: SCStreamOutputType) -> CMTime? {

@@ -61,6 +61,7 @@ final class Camera {
 }
 
 struct CaptureReceipt: Encodable {
+  let autoZoom: Bool
   let durationMs: Int
   let webcamOffsetMs: Int?
   let audioTracks: Int
@@ -68,8 +69,21 @@ struct CaptureReceipt: Encodable {
   let systemAudio: Bool
 }
 
-final class Recorder: NSObject, SCRecordingOutputDelegate, SCStreamDelegate {
+final class Recorder: NSObject, SCRecordingOutputDelegate, SCStreamDelegate, SCStreamOutput {
   let events = AsyncStream<String>.makeStream()
+
+  // Delivered on the main queue. The recording delegate may announce readiness
+  // several frames after the first sample. Keep only its clock, never the image.
+  private(set) var firstVideoTime: Double?
+  func stream(_ stream: SCStream, didOutputSampleBuffer sample: CMSampleBuffer,
+              of type: SCStreamOutputType) {
+    guard firstVideoTime == nil, type == .screen, sample.isValid,
+      let info = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false)
+        as? [[SCStreamFrameInfo: Any]],
+      info.first?[.status] as? Int == SCFrameStatus.complete.rawValue
+    else { return }
+    firstVideoTime = sample.presentationTimeStamp.seconds
+  }
 
   func recordingOutputDidStartRecording(_ output: SCRecordingOutput) {
     events.continuation.yield("started")
@@ -116,7 +130,7 @@ struct WindowCapture {
     var flags = Set<String>()
     while args.count > 1 && args[1].hasPrefix("--") {
       let flag = args.remove(at: 1)
-      guard ["--background", "--microphone", "--system-audio", "--webcam"].contains(flag)
+      guard ["--background", "--microphone", "--system-audio", "--webcam", "--no-auto-zoom"].contains(flag)
       else { throw Failure.unavailable }
       flags.insert(flag)
     }
@@ -170,6 +184,9 @@ struct WindowCapture {
     let recorder = Recorder()
     let stream = SCStream(filter: filter, configuration: config, delegate: recorder)
     let output = SCRecordingOutput(configuration: file, delegate: recorder)
+    if !background || flags.contains("--webcam") {
+      try stream.addStreamOutput(recorder, type: .screen, sampleHandlerQueue: .main)
+    }
     try stream.addRecordingOutput(output)
     var camera: Camera?
     if flags.contains("--webcam") {
@@ -218,15 +235,17 @@ struct WindowCapture {
     let duration = try await asset.load(.duration).seconds
     let audioTracks = try await asset.loadTracks(withMediaType: .audio).count
     guard duration.isFinite && duration > 0 else { throw Failure.recordingFailed }
+    let leadMs = videoLeadMs(firstFrame: recorder.firstVideoTime, ready: start, duration: duration)
     if let pointer {
-      try JSONEncoder().encode(pointer.track.samples).write(
+      try JSONEncoder().encode(pointer.track.samples.map { $0.shifted(by: leadMs) }).write(
         to: URL(fileURLWithPath: args[4] + ".cursor.json"), options: .withoutOverwriting)
     }
     // A disconnected MCP client may no longer be listening to stdout.
     // Leave a receipt only once both video files have been finalized.
     let receipt = CaptureReceipt(
+      autoZoom: !background && !flags.contains("--no-auto-zoom"),
       durationMs: Int(duration * 1000),
-      webcamOffsetMs: cameraStart.map { Int(($0 - start) * 1000) },
+      webcamOffsetMs: cameraStart.map { Int(($0 - start) * 1000) + leadMs },
       audioTracks: audioTracks, microphone: microphone, systemAudio: systemAudio)
     try JSONEncoder().encode(receipt).write(
       to: URL(fileURLWithPath: args[4] + ".capture.json"), options: .withoutOverwriting)

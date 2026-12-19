@@ -1,12 +1,25 @@
 import AppKit
 import CoreGraphics
 
+func videoLeadMs(firstFrame: Double?, ready: Double, duration: Double) -> Int {
+  guard let firstFrame else { return 0 }
+  let lead = ready - firstFrame
+  // Fall back to the old origin for invalid or unrelated time bases.
+  guard lead.isFinite, lead > 0, lead < duration, lead < 12 else { return 0 }
+  return Int((lead * 1000).rounded())
+}
+
 struct Sample: Codable {
   let timeMs: Int
   let cx: Double
   let cy: Double
   let interactionType: String
   let cursorVisible: Bool
+
+  func shifted(by offset: Int) -> Sample {
+    Sample(timeMs: timeMs + offset, cx: cx, cy: cy,
+           interactionType: interactionType, cursorVisible: cursorVisible)
+  }
 }
 
 // A window-directed click can leave both the global cursor and button state
