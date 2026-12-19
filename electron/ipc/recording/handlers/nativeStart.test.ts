@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
 	bringSelectedWindowForward: vi.fn(async () => null),
 	isLinuxPortalCaptureEnabled: vi.fn(() => true),
 	startLinuxPortalCapture: vi.fn(async () => "/tmp/recording.webm"),
+	startX11Capture: vi.fn(async () => 123456),
 	startMacCapture: vi.fn(async () => ({ success: true })),
 	startWindowsCapture: vi.fn(async () => ({ success: true })),
 }));
@@ -29,6 +30,10 @@ vi.mock("../linuxPortal", () => ({
 	LinuxPortalSelectionCancelled: class extends Error {},
 	isLinuxPortalCaptureEnabled: mocks.isLinuxPortalCaptureEnabled,
 	startLinuxPortalCapture: mocks.startLinuxPortalCapture,
+}));
+vi.mock("../linuxX11", () => ({
+	startX11Capture: mocks.startX11Capture,
+	X11WindowUnavailable: class extends Error {},
 }));
 vi.mock("./startMacCapture", () => ({
 	startMacCapture: mocks.startMacCapture,
@@ -76,6 +81,7 @@ describe("registerNativeStart", () => {
 	});
 
 	afterEach(() => {
+		vi.unstubAllEnvs();
 		Object.defineProperty(process, "platform", originalPlatform);
 	});
 
@@ -149,5 +155,37 @@ describe("registerNativeStart", () => {
 		expect(mocks.startLinuxPortalCapture).toHaveBeenLastCalledWith(
 			expect.objectContaining({ systemAudio: false }),
 		);
+	});
+
+	it("records local X11 windows on the native clock with a microphone sidecar", async () => {
+		vi.stubEnv("DISPLAY", ":0");
+		vi.stubEnv("XDG_SESSION_TYPE", "x11");
+		vi.stubEnv("RECORDLY_X11_CAPTURE", "1");
+		mocks.isLinuxPortalCaptureEnabled.mockReturnValue(false);
+		const target = { id: "window:42:0", name: "Window" };
+		const start = getStartHandler();
+		expect(await start(trustedEvent, target, { capturesMicrophone: true })).toMatchObject({
+			success: true,
+			startedAtMs: 123456,
+			microphoneFallbackRequired: true,
+		});
+		expect(mocks.startX11Capture).toHaveBeenCalledOnce();
+		expect(mocks.startMacCapture).not.toHaveBeenCalled();
+		expect(mocks.startLinuxPortalCapture).not.toHaveBeenCalled();
+	});
+	it("never broadens X11 capture or drops requested system audio", async () => {
+		vi.stubEnv("DISPLAY", ":0");
+		vi.stubEnv("XDG_SESSION_TYPE", "x11");
+		mocks.isLinuxPortalCaptureEnabled.mockReturnValue(false);
+		const start = getStartHandler();
+		expect(await start(trustedEvent, source)).toMatchObject({ success: false });
+		expect(
+			await start(
+				trustedEvent,
+				{ id: "window:42:0", name: "Window" },
+				{ capturesSystemAudio: true },
+			),
+		).toMatchObject({ success: false });
+		expect(mocks.startX11Capture).not.toHaveBeenCalled();
 	});
 });

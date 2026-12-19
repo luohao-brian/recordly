@@ -464,7 +464,6 @@ access-token*
 /electron/desktopWallpaper.test.ts
 /electron/ipc/captions/modelDownloadTransport.test.ts
 /electron/ipc/project/portableProject.test.ts
-/electron/ipc/recording/handlers/nativeControls.ts
 /electron/ipc/recording/macCompanionAudio.test.ts
 /electron/ipc/register/clipboard.test.ts
 /electron/ipc/register/cloudBilling.test.ts

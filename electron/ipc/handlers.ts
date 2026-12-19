@@ -1,4 +1,4 @@
-import { ipcMain, BrowserWindow } from "electron";
+import { BrowserWindow, ipcMain } from "electron";
 import { registerAssetHandlers } from "./register/assets";
 import { registerCaptionHandlers } from "./register/captions";
 import { registerCapturePickerHandlers } from "./register/capturePicker";
@@ -29,6 +29,7 @@ import {
 export { cleanupAllExportStreams } from "./export/exportStream";
 export { cleanupNativeVideoExportSessions } from "./export/native-video";
 export { killLinuxPortalCaptureProcess } from "./recording/linuxPortal";
+export { killX11Capture } from "./recording/linuxX11";
 
 /** Returns the currently selected source ID for setDisplayMediaRequestHandler */
 export function getSelectedSourceId(): string | null {

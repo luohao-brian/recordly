@@ -40,6 +40,7 @@ import {
 	getSelectedSourceId,
 	killLinuxPortalCaptureProcess,
 	killWindowsCaptureProcess,
+	killX11Capture,
 	registerIpcHandlers,
 } from "./ipc/handlers";
 import { prewarmMonitorHandles } from "./ipc/monitorResolver";
@@ -52,6 +53,7 @@ import {
 } from "./ipc/register/exportDiagnostics";
 import { resolveDisplayMediaSource } from "./ipc/register/sourceMapping";
 import { validateAppLocaleRequest } from "./localeIpc";
+import { installLocalPolicy } from "./localPolicy";
 import { ensureMediaServer } from "./mediaServer";
 import { nativeT, setNativeLocale } from "./nativeI18n";
 import {
@@ -63,7 +65,6 @@ import { shouldGrantDisplayCapture, shouldGrantMediaPermission } from "./permiss
 import { ensurePackagedRendererServer, getPackagedRendererBaseUrl } from "./rendererServer";
 import { createSaveBeforeCloseController } from "./saveBeforeClose";
 import { isTrustedRenderer } from "./trustedRenderer";
-import { installLocalPolicy } from "./localPolicy";
 
 import {
 	beginHudCaptureProtection,
@@ -942,6 +943,7 @@ app.on("before-quit", () => {
 	);
 	killWindowsCaptureProcess();
 	killLinuxPortalCaptureProcess();
+	killX11Capture();
 	showCursor();
 	void cleanupAllExportStreams();
 });

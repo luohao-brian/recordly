@@ -273,10 +273,6 @@
       "path": "electron/ipc/project/portableProject.test.ts"
     },
     {
-      "git_blob": "3e118052ffc4109c3f5b405d187581eb68592f42",
-      "path": "electron/ipc/recording/handlers/nativeControls.ts"
-    },
-    {
       "git_blob": "269a76623c1a1bb8add5287f06894bbf4192624f",
       "path": "electron/ipc/recording/macCompanionAudio.test.ts"
     },

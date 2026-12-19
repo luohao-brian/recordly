@@ -340,6 +340,7 @@ interface Window {
 			userNotified?: boolean;
 			captureCancelled?: boolean;
 			windowUnavailable?: boolean;
+			startedAtMs?: number;
 			microphoneFallbackRequired?: boolean;
 			systemAudioCaptureUnavailable?: boolean;
 		}>;
@@ -1350,7 +1351,7 @@ interface Window {
 		setExportInProgress: (active: boolean) => void;
 		onRequestSaveBeforeClose: (callback: () => Promise<boolean>) => () => void;
 		isNativeWindowsCaptureAvailable: () => Promise<{ available: boolean }>;
-		isNativeLinuxPortalCaptureAvailable: () => Promise<{ available: boolean }>;
+		isNativeLinuxPortalCaptureAvailable: () => Promise<{ available: boolean; x11Window?: boolean }>;
 		muxNativeWindowsRecording: (expectedDurationMs?: number) => Promise<{
 			success: boolean;
 			path?: string;

@@ -219,6 +219,7 @@ export function useRecorderCaptureSetup(
 		}
 
 		let useNativeLinuxPortalCapture = false;
+		let useNativeLinuxX11Capture = false;
 		if (
 			!region &&
 			platform === "linux" &&
@@ -231,6 +232,11 @@ export function useRecorderCaptureSetup(
 				const linuxPortalResult =
 					await window.electronAPI.isNativeLinuxPortalCaptureAvailable();
 				useNativeLinuxPortalCapture = linuxPortalResult.available;
+				useNativeLinuxX11Capture =
+					!linuxPortalResult.available &&
+					linuxPortalResult.x11Window === true &&
+					!selectedSource.area &&
+					selectedSource.id.startsWith("window:");
 			} catch {
 				useNativeLinuxPortalCapture = false;
 			}
@@ -274,6 +280,7 @@ export function useRecorderCaptureSetup(
 			useNativeMacScreenCapture,
 			useNativeWindowsCapture,
 			useNativeLinuxPortalCapture,
+			useNativeLinuxX11Capture,
 			micLabel,
 			webcamReady,
 		};

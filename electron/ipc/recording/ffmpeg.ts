@@ -1,10 +1,10 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import fs from "node:fs/promises";
-import { resolveLinuxWindowBounds } from "../cursor/bounds";
 import { ffmpegCaptureOutputBuffer } from "../state";
 import type { SelectedSource } from "../types";
 import { getScreen, parseWindowId } from "../utils";
 import { resolveWindowsCaptureDisplay } from "../windowsCaptureSelection";
+import { x11WindowArgs } from "./linuxX11Args";
 
 export function getDisplayBoundsForSource(source: SelectedSource) {
 	return resolveWindowsCaptureDisplay(
@@ -87,29 +87,12 @@ export async function buildFfmpegCaptureArgs(source: SelectedSource, outputPath:
 	}
 
 	if (process.platform === "linux") {
+		// The local XCB build is reserved for the trusted native window lifecycle.
+		// Legacy IPC accepts an arbitrary source and must never open the root drawable.
+		if (process.env.RECORDLY_LOCAL_BUILD === "1")
+			throw new Error("Use native X11 window capture");
+		if (source?.id?.startsWith("window:")) return x11WindowArgs(source.id, outputPath);
 		const displayEnv = process.env.DISPLAY || ":0.0";
-		if (source?.id?.startsWith("window:")) {
-			const bounds = await resolveLinuxWindowBounds(source);
-			if (!bounds) {
-				throw new Error("Unable to resolve Linux window bounds for FFmpeg capture");
-			}
-
-			return [
-				"-y",
-				"-f",
-				"x11grab",
-				"-framerate",
-				"60",
-				"-draw_mouse",
-				"0",
-				"-video_size",
-				`${Math.max(2, bounds.width)}x${Math.max(2, bounds.height)}`,
-				"-i",
-				`${displayEnv}+${Math.round(bounds.x)},${Math.round(bounds.y)}`,
-				...fullRangeOutputArgs,
-			];
-		}
-
 		const bounds = getDisplayBoundsForSource(source);
 		return [
 			"-y",

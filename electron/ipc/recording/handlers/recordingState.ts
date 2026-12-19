@@ -25,6 +25,7 @@ import {
 } from "../../state";
 import { recordingFocus } from "../focus";
 import { isLinuxPortalCaptureActive } from "../linuxPortal";
+import { seedX11Cursor } from "../linuxX11";
 import { setRecordingZoomShortcutActive } from "../zoomShortcut";
 
 import type { RecordingHandlerContext } from "./handlerContext";
@@ -52,6 +53,7 @@ function startRecordingCursorCapture(recordingStartedAtMs?: number) {
 	sampleCursorPoint();
 	startCursorSampling();
 	void startInteractionCapture();
+	if (process.platform === "linux") void seedX11Cursor();
 }
 
 export function beginWindowsRecordingCursorCapture() {

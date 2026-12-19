@@ -1,5 +1,6 @@
 import { windowsNativeCaptureActive } from "../../state";
 import { isLinuxPortalCaptureActive, stopLinuxPortalCapture } from "../linuxPortal";
+import { isX11CaptureActive, stopX11Capture } from "../linuxX11";
 import { stopMacCapture } from "./stopMacCapture";
 import { stopWindowsCapture } from "./stopWindowsCapture";
 
@@ -9,6 +10,7 @@ export async function stopNativeCapture() {
 	try {
 		if (process.platform === "win32" && windowsNativeCaptureActive)
 			return await stopWindowsCapture();
+		if (process.platform === "linux" && isX11CaptureActive()) return await stopX11Capture();
 		if (process.platform === "linux" && isLinuxPortalCaptureActive()) {
 			try {
 				return await stopLinuxPortalCapture();

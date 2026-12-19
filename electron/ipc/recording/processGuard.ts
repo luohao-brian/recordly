@@ -3,11 +3,12 @@ import type { ChildProcess } from "node:child_process";
 /** One reservation covers async startup and the capture child's entire lifetime. */
 export class RecordingProcessGuard {
 	private starting = false;
+	private held = false;
 	private child: ChildProcess | null = null;
 	private releaseLease: (() => void) | null = null;
 	constructor(private acquireLease?: (args: unknown[]) => (() => void) | null) {}
 	private releaseIfIdle() {
-		if (!this.starting && !this.child) {
+		if (!this.starting && !this.held && !this.child) {
 			this.releaseLease?.();
 			this.releaseLease = null;
 		}
@@ -15,7 +16,7 @@ export class RecordingProcessGuard {
 
 	wrap<Args extends unknown[], Result>(start: (...args: Args) => Promise<Result>) {
 		return async (...args: Args) => {
-			if (this.starting || this.child) {
+			if (this.starting || this.held || this.child) {
 				return {
 					success: false as const,
 					message: "A recording is already starting or active.",
@@ -38,6 +39,19 @@ export class RecordingProcessGuard {
 				this.starting = false;
 				this.releaseIfIdle();
 			}
+		};
+	}
+
+	/** A segmented recording keeps the same owner even between its child processes. */
+	holdAcrossSegments() {
+		if (!this.starting || this.held) throw new Error("Missing recording startup reservation");
+		this.held = true;
+		let released = false;
+		return () => {
+			if (released) return;
+			released = true;
+			this.held = false;
+			this.releaseIfIdle();
 		};
 	}
 

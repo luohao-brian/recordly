@@ -30,6 +30,7 @@ export async function startNativeRecorder(
 		selectedSource,
 		useNativeWindowsCapture,
 		useNativeLinuxPortalCapture = false,
+		useNativeLinuxX11Capture = false,
 		micLabel,
 		shouldWarmStartNativeCapture,
 		shouldPostStartCountdown = false,
@@ -39,6 +40,7 @@ export async function startNativeRecorder(
 		selectedSource: ProcessedDesktopSource;
 		useNativeWindowsCapture: boolean;
 		useNativeLinuxPortalCapture?: boolean;
+		useNativeLinuxX11Capture?: boolean;
 		micLabel?: string;
 		shouldWarmStartNativeCapture: boolean;
 		shouldPostStartCountdown?: boolean;
@@ -130,6 +132,12 @@ export async function startNativeRecorder(
 						),
 					);
 				}
+			} else if (useNativeLinuxX11Capture) {
+				if (nativeResult.windowUnavailable) return "source-unavailable";
+				console.warn(
+					"X11 window capture unavailable, using browser capture",
+					nativeResult.error ?? nativeResult.message,
+				);
 			} else if (useNativeLinuxPortalCapture) {
 				const reason = nativeResult.error ?? nativeResult.message ?? "";
 				if (nativeResult.captureCancelled) {
@@ -202,7 +210,7 @@ export async function startNativeRecorder(
 			}
 
 			// The screen is already capturing, so stamp its start before waiting on the webcam.
-			const mainStartedAt = Date.now();
+			const mainStartedAt = nativeResult.startedAtMs ?? Date.now();
 			microphoneFallback.resetStartDelay();
 			resetRecordingClock(mainStartedAt);
 			const startWebcam = async () => {
@@ -253,7 +261,9 @@ export async function startNativeRecorder(
 
 			setRecording(true);
 			try {
-				await window.electronAPI?.setRecordingState(true);
+				if (useNativeLinuxX11Capture)
+					await window.electronAPI?.setRecordingState(true, mainStartedAt);
+				else await window.electronAPI?.setRecordingState(true);
 			} catch (stateError) {
 				console.warn(
 					"Failed to notify main process that native recording started:",

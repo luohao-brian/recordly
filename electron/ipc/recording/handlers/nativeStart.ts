@@ -4,10 +4,12 @@ import { beginHudCaptureProtection } from "../../../windows";
 import { bringSelectedWindowForward } from "../../register/sources";
 import { type NativeMacRecordingOptions, type SelectedSource } from "../../types";
 import {
-	LinuxPortalSelectionCancelled,
 	isLinuxPortalCaptureEnabled,
+	LinuxPortalSelectionCancelled,
 	startLinuxPortalCapture,
 } from "../linuxPortal";
+import { startX11Capture, X11WindowUnavailable } from "../linuxX11";
+import { x11WindowTarget } from "../linuxX11Args";
 import type { RecordingHandlerContext } from "./handlerContext";
 import { startMacCapture } from "./startMacCapture";
 import { startWindowsCapture } from "./startWindowsCapture";
@@ -77,6 +79,49 @@ export function registerNativeStart(context: RecordingHandlerContext) {
 					return {
 						success: false,
 						message: "Failed to start Linux portal capture",
+						error: String(error),
+					};
+				}
+			}
+			if (process.platform === "linux") {
+				if (
+					!x11WindowTarget(source.id, process.env) ||
+					options?.capturesSystemAudio ||
+					source.area
+				) {
+					return { success: false, message: "X11 window capture unavailable" };
+				}
+				const ownerSession = ownerRecovery.sessionToken;
+				try {
+					const startedAtMs = await startX11Capture(
+						source,
+						recordingProcessGuard,
+						() => {
+							if (
+								ownerRecovery.sessionToken === ownerSession &&
+								!event.sender.isDestroyed()
+							) {
+								event.sender.send("recording-interrupted", {
+									reason: "capture-failed",
+									message:
+										"X11 window capture was interrupted. Recordly will try to recover the recording.",
+								});
+							}
+						},
+						() => {
+							if (ownerRecovery.sessionToken === ownerSession)
+								ownerRecovery.captureExited();
+						},
+					);
+					return {
+						success: true,
+						startedAtMs,
+						microphoneFallbackRequired: Boolean(options?.capturesMicrophone),
+					};
+				} catch (error) {
+					return {
+						success: false,
+						windowUnavailable: error instanceof X11WindowUnavailable,
 						error: String(error),
 					};
 				}

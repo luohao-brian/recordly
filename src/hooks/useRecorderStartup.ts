@@ -102,9 +102,14 @@ export function useRecorderStartup(context: RecorderContext) {
 				micLabel,
 				webcamReady,
 			} = preparedStart;
+			const useNativeLinuxX11Capture =
+				preparedStart.useNativeLinuxX11Capture === true && !context.systemAudioEnabled;
 			usingLinuxPortal = selectedSource.id === LINUX_PORTAL_SOURCE_ID;
 			const useNativeCapture =
-				useNativeMacScreenCapture || useNativeWindowsCapture || useNativeLinuxPortalCapture;
+				useNativeMacScreenCapture ||
+				useNativeWindowsCapture ||
+				useNativeLinuxPortalCapture ||
+				useNativeLinuxX11Capture;
 			const usesFixedWindowsRegion =
 				useNativeWindowsCapture && isFixedRegionSource(selectedSource);
 			const shouldWarmStartNativeCapture =
@@ -128,12 +133,15 @@ export function useRecorderStartup(context: RecorderContext) {
 						? "windows-native"
 						: useNativeLinuxPortalCapture
 							? "linux-portal-native"
-							: "mac-native",
+							: useNativeLinuxX11Capture
+								? "linux-x11-native"
+								: "mac-native",
 				);
 				const outcome = await startNativeRecorder(context, {
 					selectedSource,
 					useNativeWindowsCapture,
 					useNativeLinuxPortalCapture,
+					...(useNativeLinuxX11Capture ? { useNativeLinuxX11Capture } : {}),
 					micLabel,
 					shouldWarmStartNativeCapture,
 					shouldPostStartCountdown,
