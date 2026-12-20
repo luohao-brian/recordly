@@ -9,10 +9,10 @@ description: 使用本机或云电脑上的 Recordly 录制指定应用窗口，
 
 ## 云电脑
 
-- 指定云电脑时在该桌面操作。通过 CUA 的 `environment_software` 查找 `recordly`。Cowork 用 `computer_use`，传 `action=environment_software` 和 `software_id=recordly`，后续沿用同一 desktop_id。没有记录时，在目标桌面核实 Linux 的 `~/.local/bin/recordly` 或 Windows 的 `$env:APPDATA\npm\recordly.exe`。
-- 有 `mcp.id` 时优先用桌面的 `mcp_list_tools` 查工具和参数，再用 `mcp_call_tool` 调用。Cowork 传同名 action、desktop_id、server_id、tool_name 和 arguments。保持同一会话直到停止录制并取回文件。安装记录不代表已授权。
+- 云电脑的应用、授权和文件都属于目标桌面。`environment_software` 返回应用登记信息。Cowork 通过 `computer_use` 提供这些操作。`desktop_id` 指定桌面，`software_id` 标识应用，`entry` 标识可由 `software_run` 执行的接口，`args` 只包含程序参数。
+- 登记的 MCP 服务标识在 CUA 原始记录中是 `mcp.id`，在 Cowork 中是 `mcp.server_id`。`mcp_list_tools` 的 `queries` 按用途查功能，`tool_names` 按名称取参数定义。`mcp_call_tool` 使用 `server_id`、`tool_name` 和 `arguments`。安装记录不代表已授权。录制到取回文件期间保持同一桌面会话。
 - Windows 上若 `doctor` 显示桌面未连接，使用 `recordly open`（PowerShell 可用 `& "$env:APPDATA\npm\recordly.exe" open`）独立启动桌面应用。命令返回后等待 `desktop.connected` 为真。只检查连接时使用 `doctor` 和工具列表，无需启动录制。
-- 没有注册时，核实应用来源，用云电脑终端的绝对入口执行 `doctor`、`list`、`describe`、`call` 或定时录制 `record`。Windows 使用 PowerShell 调用运算符 `&`。长命令用 terminal 的 background 和 process 等待，Cowork 传 `process_action=wait`。
+- 未登记的程序要核实来源。常见路径为 Linux 的 `~/.local/bin/recordly` 和 Windows 的 `$env:APPDATA\npm\recordly.exe`。Windows PowerShell 用 `&` 调用可执行文件。
 - 用 `export_file` 取回已完成的文件，Cowork 自动分页并校验。确认工作区产物后再释放桌面。
 
 ## 连接
