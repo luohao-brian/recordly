@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { descriptions } from "./zh.mjs";
 
+import { permissionsForScope } from "./permissions.mjs";
+
 const recording = new Set([
 	"list_capture_sources",
 	"start_native_recording",
@@ -18,6 +20,16 @@ const recording = new Set([
 	"recording_status",
 	"recover_recording",
 ]);
+export function allowsTool(scope, key, readOnly) {
+	const permissions = permissionsForScope(scope);
+	if (key === "doctor") return permissions.size > 0;
+	if (recording.has(key)) return permissions.has("capture");
+	if (key === "record_demo") return permissions.has("demo");
+	if (key === "trash_project") return permissions.has("trash");
+	if (key === "request_share" || key === "share_status") return permissions.has("share");
+	if (key.startsWith("export_") || key === "cancel_export") return permissions.has("export");
+	return permissions.has(readOnly ? "read" : "edit");
+}
 const images = new Set([
 	"get_frames",
 	"get_contact_sheet",
@@ -40,7 +52,7 @@ export function allowed(scope, key, readOnly) {
 		return ["export", "local"].includes(scope);
 	if (["open_project", "close_background"].includes(key)) return scope !== "read";
 	if (key === "read_captions") return ["edit", "local"].includes(scope);
-	return readOnly || scope === "edit" || scope === "local";
+	return scope === "local" || (readOnly && ["frames", "export"].includes(scope)) || allowsTool(scope, key, readOnly);
 }
 // The installer checks the same bindings as a live request, without starting a
 // server or putting a saved token into the environment of another process.

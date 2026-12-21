@@ -28,6 +28,7 @@ async function setup(t) {
 		calls = [],
 		saved = [];
 	const state = { status: "idle" };
+	const prior = new Map();
 	const api = {},
 		input = new EventEmitter();
 	registerDesktopWindows({
@@ -45,6 +46,8 @@ async function setup(t) {
 		},
 		send: async (request) => {
 			calls.push(request);
+			if (request.op === "status" && prior.has(request.recordingId))
+				return { ...state, completed: prior.get(request.recordingId) };
 			if (request.op === "list")
 				return {
 					sources: [
@@ -71,7 +74,7 @@ async function setup(t) {
 			api[key] = async (args = {}) => run(z.object(schema).parse(args));
 		},
 	});
-	return { media, id, screen, state, api, input, recordingId, calls, saved };
+	return { media, id, screen, state, api, input, recordingId, calls, saved, prior };
 }
 test("only a freshly listed window can start, no display or silent background downgrade", async (t) => {
 	const { api, id, screen, calls } = await setup(t);
@@ -138,4 +141,12 @@ test("save a decodable foreground take only after the matching HUD receipt", asy
 	state.completed.fileName = "../outside.mp4";
 	await assert.rejects(api.recover_recording({ recordingId, title: "bad path" }));
 	assert.equal(saved.length, 1);
+});
+
+test("window status selects its receipt even after another recording", async (t) => {
+	const { api, state, recordingId, prior } = await setup(t);
+	prior.set(recordingId, { recordingId, fileName: "take.mp4" });
+	state.completed = { recordingId: randomUUID(), fileName: "next.mp4" };
+	assert.equal((await api.recording_status({ recordingId })).fileName, "take.mp4");
+	assert.equal((await api.recording_status()).completed.fileName, "next.mp4");
 });

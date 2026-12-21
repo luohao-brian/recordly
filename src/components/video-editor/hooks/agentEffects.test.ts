@@ -5,12 +5,14 @@ import {
 	annotationMotionBounds,
 	resolveAnnotationMotion,
 } from "../annotationMotion";
+import { rippleRegions } from "../clipSequence";
 import { normalizeProjectOverlayRegions } from "../projectOverlayRegionsNormalization";
 import {
 	type AnnotationRegion,
 	type CursorTelemetryPoint,
 	DEFAULT_ANNOTATION_STYLE,
 } from "../types";
+import { planRetake } from "./agentBatchRetake";
 import { agentEffects } from "./agentEffects";
 
 const start = { atMs: 0, dx: 0, dy: 0, scale: 1, rotation: 0, opacity: 0 };
@@ -142,6 +144,7 @@ it("creates a layered PNG in one edit and allows the animation to be removed", (
 	expect(t.setAnnotationRegions.mock.calls[0][0][1]).toMatchObject({
 		type: "image",
 		content: overlay.content,
+		imageContent: overlay.content,
 		motion,
 	});
 	agentEffects(input, { action: "effects", op: "clear", id: overlay.id });
@@ -180,4 +183,83 @@ it("positions Pixi sprites at the same center as the Canvas fallback", async () 
 	} finally {
 		vi.doUnmock("pixi.js");
 	}
+});
+it("requires a press within the edited overlay span, including repeated footage", () => {
+	const input = {
+		t: {
+			annotationRegions: [overlay],
+			setAnnotationRegions: vi.fn(),
+			clipRegions: [{ id: "a", startMs: 0, endMs: 1000, speed: 2, sourceStartMs: 0 }],
+		},
+		editing: { cursor: { normalizedCursorTelemetry: cursor } },
+	} as unknown as Parameters<typeof agentEffects>[0];
+	const edit = {
+		action: "effects",
+		op: "animate",
+		id: overlay.id,
+		motion: { ...motion, trigger: "press" },
+	} as const;
+	expect(agentEffects(input, edit)).toHaveProperty("error");
+	input.t.clipRegions.push({ ...input.t.clipRegions[0], id: "b", startMs: 1000, endMs: 2000 });
+	expect(agentEffects(input, edit)).toHaveProperty("applied");
+});
+it("preserves the original animated pose through speed changes, trims and retakes", () => {
+	const clip = { id: "c", startMs: 0, endMs: 2000, speed: 1 };
+	const [fast] = rippleRegions([overlay], [clip], [{ ...clip, endMs: 1000, speed: 2 }]);
+	expect(resolveAnnotationMotion(fast, 200)).toEqual(resolveAnnotationMotion(overlay, 400));
+	const [trimmed] = rippleRegions(
+		[overlay],
+		[clip],
+		[{ ...clip, sourceStartMs: 400, endMs: 1600 }],
+	);
+	expect(resolveAnnotationMotion(trimmed, 0)).toEqual(resolveAnnotationMotion(overlay, 400));
+	const { annotationRegions } = planRetake(
+		{
+			annotationRegions: [overlay],
+			clipRegions: [clip],
+			zoomRegions: [],
+			audioRegions: [],
+			sourceAudioTrackSettingsByClip: {},
+		},
+		{ startMs: 300, endMs: 600 },
+		{ ...clip, id: "new", endMs: 300 },
+	);
+	expect(resolveAnnotationMotion(annotationRegions[1], 600)).toEqual(
+		resolveAnnotationMotion(overlay, 600),
+	);
+});
+
+it("uses the latest press on the active clip's timeline even while another button is held", () => {
+	const a: AnnotationRegion = { ...overlay, motion: { ...motion, trigger: "press" } };
+	const clicks: CursorTelemetryPoint[] = [
+		{ timeMs: 10, cx: 0.5, cy: 0.5, interactionType: "click", mouseButton: 1 },
+		{ timeMs: 150, cx: 0.5, cy: 0.5, interactionType: "right-click", mouseButton: 2 },
+		{ timeMs: 190, cx: 0.5, cy: 0.5, interactionType: "mouseup", mouseButton: 2 },
+	];
+	const clips = [{ id: "copy", startMs: 200, endMs: 800, sourceStartMs: 100, speed: 2 }];
+	expect(resolveAnnotationMotion(a, 300, clicks, 300, undefined, clips).opacity).toBeCloseTo(
+		75 / 400,
+	);
+	expect(resolveAnnotationMotion(a, 210, clicks, 120, undefined, clips).opacity).toBe(0);
+});
+
+it("keeps a press through contiguous splits and the final endpoint, but not source cuts", () => {
+	const effect: AnnotationRegion = { ...overlay, motion: { ...motion, trigger: "press" } };
+	const press: CursorTelemetryPoint[] = [
+		{ timeMs: 900, cx: 0.5, cy: 0.5, interactionType: "click" },
+	];
+	const left = { id: "left", startMs: 0, endMs: 500, speed: 2 };
+	const right = { id: "right", startMs: 500, endMs: 1000, sourceStartMs: 1000, speed: 1 };
+	expect(
+		resolveAnnotationMotion(effect, 500, press, 1000, undefined, [left]).opacity,
+	).toBeCloseTo(50 / 400);
+	expect(
+		resolveAnnotationMotion(effect, 600, press, 1100, undefined, [right, left]).opacity,
+	).toBeCloseTo(150 / 400);
+	expect(
+		resolveAnnotationMotion(effect, 500, press, 1300, undefined, [
+			left,
+			{ ...right, sourceStartMs: 1300 },
+		]).opacity,
+	).toBe(0);
 });

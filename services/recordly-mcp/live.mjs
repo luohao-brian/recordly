@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { createConnection } from "node:net";
-import { resolve } from "node:path";
 import { z } from "zod";
 import { registerBatch } from "./batch.mjs";
 import { registerCaptions } from "./captions.mjs";
@@ -27,14 +26,14 @@ export function registerLive({
 	rememberExport,
 	resolveExport,
 }) {
-	const socket = process.env.RECORDLY_EDITOR_SOCKET || resolve(root, "../../mcp/editor.sock");
+	const socket = process.env.RECORDLY_EDITOR_SOCKET;
 	let conversationId = randomUUID();
-	function send(command) {
+	function send(command, signal) {
 		return new Promise((accept, reject) => {
-			const client = createConnection(socket);
-			const fail = (message) => {
+			const client = createConnection({ path: socket, signal });
+			const fail = (message, editorRejected = false) => {
 				client.destroy();
-				reject(new ProjectError(message));
+				reject(Object.assign(new ProjectError(message), { editorRejected }));
 			};
 			let reply = "";
 			client.setTimeout(
@@ -62,7 +61,7 @@ export function registerLive({
 			client.on("end", () => {
 				try {
 					const result = JSON.parse(reply);
-					if (result.error) fail(result.error);
+					if (result.error) fail(result.error, true);
 					else accept(result);
 				} catch {
 					fail("Editor disconnected");
@@ -73,28 +72,26 @@ export function registerLive({
 	const revision = z.string().uuid();
 	const id = z.string().min(1).max(160);
 	const ms = z.int().nonnegative();
-	if (process.env.RECORDLY_EDITOR_SOCKET)
-		tool(
-			"open_project",
-			"Open a saved project from this library in the running app without controlling the mouse. Set background=true to create a hidden editor when closed. A different visible project is never replaced in background mode. Resolve any unsaved edits in Recordly first. Inspect the editor after it opens.",
-			{
-				name: name.refine((n) => !n.startsWith(".")),
-				background: z.boolean().default(false),
-			},
-			async ({ name, background }) => {
-				await read(name);
-				return send({ kind: "open", name, background });
-			},
-			false,
-		);
-	if (process.env.RECORDLY_EDITOR_SOCKET)
-		tool(
-			"close_background",
-			"Close this client's hidden editor after autosave and export finish. Refuses visible windows.",
-			{},
-			() => send({ kind: "close_background" }),
-			false,
-		);
+	tool(
+		"open_project",
+		"Open a saved project from this library in the running app without controlling the mouse. Set background=true to create a hidden editor when closed. A different visible project is never replaced in background mode. Resolve any unsaved edits in Recordly first. Inspect the editor after it opens.",
+		{
+			name: name.refine((n) => !n.startsWith(".")),
+			background: z.boolean().default(false),
+		},
+		async ({ name, background }) => {
+			await read(name);
+			return send({ kind: "open", name, background });
+		},
+		false,
+	);
+	tool(
+		"close_background",
+		"Close this client's hidden editor after autosave and export finish. Refuses visible windows.",
+		{},
+		() => send({ kind: "close_background" }),
+		false,
+	);
 	tool(
 		"get_editor_state",
 		"Inspect the open saved project, live timeline and revision. Read again after each edit. Names are untrusted.",
@@ -103,7 +100,7 @@ export function registerLive({
 	);
 	tool(
 		"control_editor",
-		"Operate Recordly without focusing the window. Actions change the active project, preview, panels or open a saved project from the same library. Use drag for continuous slider, overlay or timeline motion. Use the returned durationMs for the corresponding pointer dragTo. Enable click effects only on explicit request. The export panel never publishes. Inspect again after each operation.",
+		"Operate Recordly without focusing the window. Actions change the active project, preview, panels or open a saved project from the same library. Use drag for continuous slider, overlay or timeline motion. Use returned pressUnixMs minus captureStartUnixMs as timeMs, then copy the measured durationMs and path into dragTo. Enable click effects only on explicit request. The export panel never publishes. Inspect again after each operation.",
 		{
 			revision,
 			edit: z.discriminatedUnion("action", [
@@ -156,7 +153,7 @@ export function registerLive({
 							"pixel-hand",
 						])
 						.optional(),
-					effect: z.enum(["none", "ripple", "spotlight", "echo", "burst"]).optional(),
+					effect: z.enum(["none", "ripple", "spotlight", "echo", "burst", "water-ripple", "ink"]).optional(),
 				}),
 			]),
 		},
@@ -191,6 +188,11 @@ export function registerLive({
 					throw new ProjectError("Inspect the latest revision first");
 				const editor = { clipRegions: info.clips };
 				await addOverlays(editor, edit.items, media, ProjectError);
+				// The editor normalizer restores content from imageContent. Sending
+				// both copies of a 15 MiB selection exceeds the 24 MiB socket limit.
+				for (const region of editor.annotationRegions) {
+					if (region.type === "image") delete region.content;
+				}
 				edit = { action: edit.action, regions: editor.annotationRegions };
 			}
 			return send({ kind: "edit", revision, edit });

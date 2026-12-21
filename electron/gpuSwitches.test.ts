@@ -63,7 +63,7 @@ describe("getGpuSwitches", () => {
 		});
 	});
 
-	it("lets Windows choose ANGLE so display-only adapters can fall back to software WebGL", () => {
+	it("lets Chromium select ANGLE on Windows while allowing software WebGL", () => {
 		expect(getGpuSwitches("win32", {})).toEqual({
 			enableSoftwareWebGl: true,
 			allowWebGlAfterGpuReset: true,

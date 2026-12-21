@@ -1,6 +1,17 @@
-import { packClipSequence, rippleRegions } from "../clipSequence";
+import {
+	type EffectClocks,
+	packClipSequence,
+	retainedClocks,
+	rippleRegions,
+} from "../clipSequence";
+import { hasSourceFootage, retainedTail, withSourceEnd } from "../clipSpanChange";
 import type { EditorHistorySnapshot } from "../editorHistory";
-import { type ClipRegion, getClipSourceStartMs, sortClipRegions } from "../types";
+import {
+	type ClipRegion,
+	getClipSourceEndMs,
+	getClipSourceStartMs,
+	sortClipRegions,
+} from "../types";
 
 export type RetakeRange = { startMs: number; endMs: number };
 export type SequenceSnapshot = Pick<
@@ -51,24 +62,31 @@ export function planRetake(
 			continue;
 		}
 		const keepLeft = clip.startMs < startMs;
-		if (keepLeft) left.push({ ...clip, endMs: startMs });
+		const sourceStart = getClipSourceStartMs(clip);
+		const invalidCut = "Retake leaves an invalid source interval. Adjust the cut.";
+		if (keepLeft) {
+			const head = { ...clip, endMs: startMs };
+			const out = getClipSourceEndMs(head);
+			if (!hasSourceFootage(head) || out > getClipSourceEndMs(clip))
+				throw new Error(invalidCut);
+			left.push(withSourceEnd(head, out));
+		}
 		if (clip.endMs > endMs) {
+			const tail = retainedTail(
+				clip,
+				endMs,
+				Math.round(sourceStart + (endMs - clip.startMs) * clip.speed),
+			);
+			if (!tail) throw new Error(invalidCut);
 			const id = keepLeft ? "clip-" + crypto.randomUUID() : clip.id;
-			right.push({
-				...clip,
-				id,
-				startMs: endMs,
-				sourceStartMs: Math.round(
-					getClipSourceStartMs(clip) + (endMs - clip.startMs) * clip.speed,
-				),
-			});
+			right.push({ ...tail, id });
 			if (keepLeft && settings[clip.id]) settings[id] = { ...settings[clip.id] };
 		} else if (!keepLeft) delete settings[clip.id];
 	}
 	const clipRegions = packClipSequence([...left, replacement, ...right]);
 	const mix = original && before.sourceAudioTrackSettingsByClip[original.id];
 	if (mix) settings[replacement.id] = { ...mix };
-	function effects<T extends { id: string; startMs: number; endMs: number }>(
+	function effects<T extends { id: string; startMs: number; endMs: number } & EffectClocks>(
 		items: T[],
 		prefix: string,
 	) {
@@ -80,6 +98,7 @@ export function planRetake(
 			if (item.endMs > endMs)
 				result.push({
 					...item,
+					...retainedClocks(item, Math.max(0, endMs - item.startMs)),
 					id: hasLeft ? prefix + crypto.randomUUID() : item.id,
 					startMs: Math.max(item.startMs, endMs) + delta,
 					endMs: item.endMs + delta,

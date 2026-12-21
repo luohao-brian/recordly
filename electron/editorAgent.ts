@@ -2,12 +2,15 @@ import { randomUUID } from "node:crypto";
 import { chmod, lstat, mkdir, realpath, rm } from "node:fs/promises";
 import { createServer, type Socket } from "node:net";
 import path from "node:path";
-import { app, type BrowserWindow, ipcMain, systemPreferences, type WebContents } from "electron";
+import { app, type BrowserWindow, dialog, ipcMain, systemPreferences, type WebContents } from "electron";
 import { closedCaptureStatus, prepareAgentCapture, registerCaptureReceipts } from "./agentCapture";
-import { checkpoint } from "./agentCheckpoints";
-import { agentConnections } from "./agentConnections";
-
+import { projectCheckpointMedia } from "./agentCheckpointMedia";
+import { createProjectCheckpoints } from "./agentCheckpointScope";
+import { agentConnections } from "./local/agentConnections";
+import { checkAgentProject } from "./agentProjectAccess";
+import { detectAgents } from "./detectAgents";
 import { getProjectsDir } from "./ipc/project/manager";
+import { currentProjectContextVersion, currentProjectPath } from "./ipc/state";
 import { approveUserPath } from "./ipc/utils";
 import { isTrustedRenderer, isTrustedRendererDocument } from "./trustedRenderer";
 import { getHudOverlayWindow } from "./windows";
@@ -32,21 +35,50 @@ export function registerEditorAgent(
 ) {
 	registerCaptureReceipts();
 	const dir = path.join(app.getPath("userData"), "mcp");
-	let pending: { id: string; sender: WebContents; socket: Socket } | undefined;
-	const connections = agentConnections(dir, () => listen());
+	let pending:
+		| { id: string; sender: WebContents; socket: Socket; authorized: () => boolean }
+		| undefined;
+	function cancelPending(socket: Socket) {
+		if (pending?.socket !== socket) return;
+		const { sender, id } = pending;
+		pending = undefined;
+		if (!sender.isDestroyed()) sender.send("agent-request-cancelled", id);
+	}
+	const connections = agentConnections(
+		dir,
+		() => listen(),
+		() => {
+			if (pending && !pending.authorized()) {
+				const { socket } = pending;
+				socket.destroy();
+				cancelPending(socket);
+			}
+		},
+	);
 	const { socketPath } = connections;
 	const mounted = new WeakSet<WebContents>();
+	const watched = new WeakSet<WebContents>();
 	const hidden = new WeakMap<BrowserWindow, string>();
 	ipcMain.on("agent-ready", (event) => {
-		if (isTrustedRenderer(event) && event.sender === findEditor()?.webContents)
-			mounted.add(event.sender);
+		const sender = event.sender;
+		if (!isTrustedRenderer(event) || sender !== findEditor()?.webContents) return;
+		if (!watched.has(sender)) {
+			watched.add(sender);
+			const invalidate = () => {
+				mounted.delete(sender);
+				if (pending?.sender === sender) pending.socket.destroy();
+			};
+			sender.on("did-start-navigation", (details) => {
+				if (details.isMainFrame && !details.isSameDocument) invalidate();
+			});
+			sender.on("render-process-gone", invalidate);
+		}
+		mounted.add(sender);
 	});
 	const server = createServer((socket) => {
 		socket.on("error", () => socket.destroy());
 		socket.setTimeout(10000, () => socket.destroy());
-		socket.on("close", () => {
-			if (pending?.socket === socket) pending = undefined;
-		});
+		socket.on("close", () => cancelPending(socket));
 		socket.setEncoding("utf8");
 		let data = "";
 		socket.on("data", async (part) => {
@@ -60,6 +92,8 @@ export function registerEditorAgent(
 				const token = request.token;
 				const scope = connections.scopeFor(token);
 				delete request.token;
+				if (!scope) return fail("Access denied. Check your Recordly agent permissions.");
+				if (request.kind === "access") return socket.end(JSON.stringify({ scope }));
 				const e = request.edit;
 				const inspect =
 					request.kind === "inspect" ||
@@ -133,8 +167,7 @@ export function registerEditorAgent(
 					if (
 						!stat.isFile() ||
 						stat.nlink !== 1 ||
-						path.dirname(await realpath(file)) !==
-							(await realpath(path.dirname(library))) ||
+						path.dirname(await realpath(file)) !== (await realpath(path.dirname(library))) ||
 						!/[.](mp4|mov|webm|mp3|m4a|wav)$/i.test(file)
 					)
 						return fail("Invalid media file");
@@ -145,9 +178,9 @@ export function registerEditorAgent(
 				let editor = capture ? getHudOverlayWindow() : findEditor();
 				if (capture) {
 					if (!editor && request.op === "status")
-						return socket.end(JSON.stringify(closedCaptureStatus()));
+						return socket.end(JSON.stringify(closedCaptureStatus(request.recordingId)));
 					if (!editor || (request.op === "start" && !editor.isVisible()))
-						return fail("请先从应用打开录制控制条。");
+						return fail("Open the recording toolbar first");
 					if (
 						!["list", "start", "status", "pause", "resume", "stop"].includes(request.op)
 					)
@@ -155,24 +188,33 @@ export function registerEditorAgent(
 					socket.setTimeout(27000);
 				}
 				if (request.kind === "close_background") {
-					if (!editor || editor.isVisible() || hidden.get(editor) !== token)
+					if (
+						!editor ||
+						editor.isVisible() ||
+						hidden.get(editor) !== token ||
+						connections.scopeFor(token) !== scope
+					)
 						return fail("No hidden editor for this client");
 					if (pending || !closeBackground(editor))
 						return fail("Wait for saving and exports to finish.");
 					return socket.end(JSON.stringify({ closed: true }));
 				}
+				const activePath = currentProjectPath;
+				if (
+					!(await checkAgentProject(library, request, activePath)) ||
+					activePath !== currentProjectPath
+				)
+					return fail("Open a regular project in the connected library.");
 				if (request.kind === "open") {
-					if (
-						typeof request.name !== "string" ||
-						!/^(?!\.)[^/\\:\p{Cc}]+\.recordly$/iu.test(request.name) ||
-						!(await lstat(path.join(library, request.name))).isFile()
-					)
-						return fail("Invalid project");
+					if (connections.scopeFor(token) !== scope) return fail("Access revoked");
+					editor = findEditor();
+					let provisional = false;
 					if (editor?.isVisible() && request.background)
 						return fail("Close the visible editor before starting a hidden session.");
 					if (!editor) {
 						editor = createEditor(request.background === true);
 						if (editor && request.background) {
+							provisional = true;
 							hidden.set(editor, token);
 							const created = editor;
 							created.once("show", () => hidden.delete(created));
@@ -181,7 +223,7 @@ export function registerEditorAgent(
 						(request.background || hidden.has(editor)) &&
 						hidden.get(editor) !== token
 					)
-						return fail("后台编辑器正由另一个客户端使用。");
+						return fail("Another client owns the hidden editor.");
 					if (!editor) return fail("Finish recording or onboarding first");
 					socket.setTimeout(27000);
 					const target = editor.webContents;
@@ -193,18 +235,35 @@ export function registerEditorAgent(
 						Date.now() < deadline
 					)
 						await new Promise((resolve) => setTimeout(resolve, 50));
-					if (!mounted.has(target) || editor !== findEditor())
-						return fail("Editor did not load");
+					// A new renderer can take several seconds to mount. Validate the
+					// entry again after that wait, before handing it to the editor.
+					const validTarget = await checkAgentProject(
+						library,
+						request,
+						currentProjectPath,
+					).catch(() => false);
+					if (!validTarget || !mounted.has(target) || editor !== findEditor()) {
+						if (
+							provisional &&
+							editor === findEditor() &&
+							hidden.get(editor) === token &&
+							!editor.isDestroyed() &&
+							!editor.isVisible()
+						)
+							closeBackground(editor);
+						return fail(validTarget ? "Editor did not load" : "Project file changed");
+					}
 					if (!request.background && !editor.isVisible()) editor.showInactive();
 				}
 				if (editor && hidden.has(editor) && hidden.get(editor) !== token)
-					return fail("后台编辑器正由另一个客户端使用。");
-				if (connections.scopeFor(token) !== scope) return fail("授权已撤销");
+					return fail("Another client owns the hidden editor.");
+				if (connections.scopeFor(token) !== scope) return fail("Access revoked");
 				const sender = editor?.webContents;
 				if (!sender || !isTrustedRendererDocument(sender.getURL()))
-					return fail("请先打开本机工程");
+					return fail("Open a Recordly project first");
+				if (!capture && !mounted.has(sender)) return fail("Editor did not load");
 				if (pending || !server.listening || socket.destroyed)
-					return fail("编辑器忙，请稍后再试");
+					return fail("Editor unavailable or busy");
 				const id = randomUUID();
 				if (request.kind === "export") {
 					if (!["mp4", "gif", "wav", "m4a"].includes(request.format))
@@ -215,9 +274,10 @@ export function registerEditorAgent(
 						"Recordly-" + id + "." + request.format,
 					);
 				}
-				pending = { id, sender, socket };
+				const authorized = () => connections.scopeFor(token) === scope;
+				pending = { id, sender, socket, authorized };
 				if (capture) {
-					const active = () => pending?.id === id && !socket.destroyed;
+					const active = () => pending?.id === id && !socket.destroyed && authorized();
 					try {
 						await prepareAgentCapture(request, active);
 					} catch (error) {
@@ -262,20 +322,55 @@ export function registerEditorAgent(
 			});
 		});
 	};
-	const ready = connections
-		.init()
-		.catch(() => console.error("[agent] Failed to load local connections"));
+	const ready = connections.init().then(
+		() => true,
+		() => {
+			dialog.showErrorBox(
+				"Recordly could not load agent permissions",
+				"Quit connected agent apps now. Older sessions may still have access to saved projects. Check access to the MCP settings folder and restart Recordly before reconnecting.",
+			);
+			return false;
+		},
+	);
+	ipcMain.handle("detect-agents", (event) => {
+		if (!isTrustedRenderer(event)) throw Error("Invalid renderer");
+		return detectAgents(app.getPath("home"));
+	});
 	ipcMain.handle("agent-settings", async (event, action) => {
 		if (!isTrustedRenderer(event)) throw Error("Invalid renderer");
-		await ready;
-		return connections.settings(action);
+		if (!(await ready))
+			return {
+				clients: {},
+				captureSupported: false,
+				error: "Agent permissions unavailable. Quit connected agents and restart Recordly.",
+			};
+		const result = await connections.settings(action);
+		const editor = findEditor();
+		const owner = editor && hidden.get(editor);
+		if (editor && owner && !connections.scopeFor(owner)) {
+			// Return the window to the user, preserving any unsaved edits.
+			hidden.delete(editor);
+			editor.showInactive();
+		}
+		return result;
 	});
+	const projectCheckpoint = createProjectCheckpoints(dir);
 	ipcMain.handle("agent-checkpoint", (event, request) => {
 		if (!isTrustedRenderer(event) || event.sender !== findEditor()?.webContents)
 			throw Error("Invalid renderer");
-		return checkpoint(dir, request);
+		const version = currentProjectContextVersion;
+		return projectCheckpoint(
+			request,
+			projectCheckpointMedia(
+				() =>
+					version === currentProjectContextVersion &&
+					!!currentProjectPath &&
+					path.resolve(currentProjectPath) ===
+						path.resolve(JSON.parse(request.project)[0]),
+			),
+		);
 	});
-	app.once("before-quit", () => {
+	app.once("quit", () => {
 		if (server.listening) server.close();
 	});
 }

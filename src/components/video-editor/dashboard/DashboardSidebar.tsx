@@ -45,7 +45,7 @@ export function DashboardSidebar({
 				aria-label={uiText("ui.libraryNavigation")}
 				className="flex min-h-0 w-48 shrink-0 flex-col bg-transparent px-4 pb-5 pt-3 lg:w-56"
 			>
-				<RecordNewButton busy={busy} run={run} className="mb-5 w-full" />
+				<RecordNewButton busy={busy} run={run} />
 				<nav className="sliding-highlight-group sliding-highlight-neutral flex flex-col gap-1">
 					<SlidingHighlight selection previewSelection />
 					<Button
@@ -132,7 +132,10 @@ export function DashboardSidebar({
 						))}
 					</div>
 				</div>
-				<div className="sliding-highlight-group flex min-h-0 flex-col gap-1 pt-6">
+				<div className="min-h-0 overflow-y-auto">
+
+				</div>
+				<div className="sliding-highlight-group flex shrink-0 flex-col gap-1">
 					<SlidingHighlight />
 					<Button
 						variant="ghost"

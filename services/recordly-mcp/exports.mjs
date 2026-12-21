@@ -208,7 +208,6 @@ export function registerExports({
 					{ timeout: 300000, windowsHide: true },
 				);
 				await link(rendered, path);
-				return { path, format };
 			} catch {
 				throw new ProjectError(
 					"Could not extract audio. Check FFmpeg, free space and the MP4 audio track.",
@@ -216,6 +215,7 @@ export function registerExports({
 			} finally {
 				await rm(temp, { recursive: true, force: true });
 			}
+			return { path, format, exportId: await rememberExport(path) };
 		},
 		false,
 	);

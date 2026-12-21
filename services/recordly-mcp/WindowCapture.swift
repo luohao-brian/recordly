@@ -42,7 +42,15 @@ final class Camera {
     session.startRunning()
   }
 
-  func start() async throws -> Double {
+  func start(deadline: Double) async throws -> Double {
+    guard CACurrentMediaTime() < deadline else { throw WindowCapture.Failure.recordingFailed }
+    // End the startup wait even when AVFoundation never delivers its callback.
+    let timeout = Task.detached { [events = callbacks.stream.continuation] in
+      let remaining = max(0, deadline - CACurrentMediaTime())
+      do { try await Task.sleep(for: .seconds(remaining)) } catch { return }
+      events.finish()
+    }
+    defer { timeout.cancel() }
     movie.startRecording(to: url, recordingDelegate: callbacks)
     var events = callbacks.stream.stream.makeAsyncIterator()
     guard case .started(let timestamp) = await events.next() else {
@@ -62,28 +70,39 @@ final class Camera {
 
 struct CaptureReceipt: Encodable {
   let autoZoom: Bool
+  let captureStartUnixMs: Int
   let durationMs: Int
   let webcamOffsetMs: Int?
   let audioTracks: Int
+  let cursorWriteFailed: Bool
   let microphone: Bool
   let systemAudio: Bool
 }
 
 final class Recorder: NSObject, SCRecordingOutputDelegate, SCStreamDelegate, SCStreamOutput {
-  let events = AsyncStream<String>.makeStream()
-
-  // Delivered on the main queue. The recording delegate may announce readiness
-  // several frames after the first sample. Keep only its clock, never the image.
-  private(set) var firstVideoTime: Double?
+  // The first complete screen sample is on the host clock. Delegate delivery
+  // and the helper's stdout can both lag behind it under load.
+  private let firstFrame = AsyncStream<Double>.makeStream()
+  private var sentFrame = false // only used on the serial screen sample queue
   func stream(_ stream: SCStream, didOutputSampleBuffer sample: CMSampleBuffer,
               of type: SCStreamOutputType) {
-    guard firstVideoTime == nil, type == .screen, sample.isValid,
-      let info = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false)
-        as? [[SCStreamFrameInfo: Any]],
-      info.first?[.status] as? Int == SCFrameStatus.complete.rawValue
-    else { return }
-    firstVideoTime = sample.presentationTimeStamp.seconds
+    guard !sentFrame, type == .screen, sample.isValid, sample.imageBuffer != nil,
+          let frames = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false)
+            as? [[SCStreamFrameInfo: Any]],
+          let status = frames.first?[.status] as? Int, status == SCFrameStatus.complete.rawValue,
+          sample.presentationTimeStamp.isNumeric else { return }
+    sentFrame = true
+    firstFrame.continuation.yield(sample.presentationTimeStamp.seconds)
+    firstFrame.continuation.finish()
   }
+
+  func firstFrameTime() async throws -> Double {
+    var times = firstFrame.stream.makeAsyncIterator()
+    guard let start = await times.next() else { throw WindowCapture.Failure.recordingFailed }
+    return start
+  }
+
+  let events = AsyncStream<String>.makeStream()
 
   func recordingOutputDidStartRecording(_ output: SCRecordingOutput) {
     events.continuation.yield("started")
@@ -92,9 +111,11 @@ final class Recorder: NSObject, SCRecordingOutputDelegate, SCStreamDelegate, SCS
     events.continuation.yield("finished")
   }
   func recordingOutput(_ output: SCRecordingOutput, didFailWithError error: Error) {
+    firstFrame.continuation.finish()
     events.continuation.yield("failed")
   }
   func stream(_ stream: SCStream, didStopWithError error: Error) {
+    firstFrame.continuation.finish()
     events.continuation.yield("failed")
   }
 }
@@ -130,7 +151,7 @@ struct WindowCapture {
     var flags = Set<String>()
     while args.count > 1 && args[1].hasPrefix("--") {
       let flag = args.remove(at: 1)
-      guard ["--background", "--microphone", "--system-audio", "--webcam", "--no-auto-zoom"].contains(flag)
+      guard ["--no-auto-zoom", "--background", "--microphone", "--system-audio", "--webcam"].contains(flag)
       else { throw Failure.unavailable }
       flags.insert(flag)
     }
@@ -163,8 +184,6 @@ struct WindowCapture {
     let scale = min(CGFloat(filter.pointPixelScale), 3840 / frame.width, 2160 / frame.height)
     config.width = Int(frame.width * scale) / 2 * 2
     config.height = Int(frame.height * scale) / 2 * 2
-    // Match the desktop recorder for foreground interaction. Background
-    // captures have no pointer track and retain the lower resource budget.
     config.minimumFrameInterval = CMTime(value: 1, timescale: background ? 30 : 60)
     config.showsCursor = false
     let microphone = flags.contains("--microphone")
@@ -184,9 +203,8 @@ struct WindowCapture {
     let recorder = Recorder()
     let stream = SCStream(filter: filter, configuration: config, delegate: recorder)
     let output = SCRecordingOutput(configuration: file, delegate: recorder)
-    if !background || flags.contains("--webcam") {
-      try stream.addStreamOutput(recorder, type: .screen, sampleHandlerQueue: .main)
-    }
+    try stream.addStreamOutput(recorder, type: .screen,
+                               sampleHandlerQueue: DispatchQueue(label: "recordly.capture.clock"))
     try stream.addRecordingOutput(output)
     var camera: Camera?
     if flags.contains("--webcam") {
@@ -197,11 +215,23 @@ struct WindowCapture {
     try await stream.startCapture()
     var events = recorder.events.stream.makeAsyncIterator()
     guard await events.next() == "started" else { throw Failure.recordingFailed }
-    let start = CACurrentMediaTime()
+    let start = try await recorder.firstFrameTime()
+    let epochMs = Int(((Date().timeIntervalSince1970 - (CACurrentMediaTime() - start)) * 1000).rounded())
     let pointer = background ? nil : WindowPointer(pid: pid, id: id, frame: frame, start: start)
     defer { pointer?.stop() }
-    let cameraStart = try await camera?.start()
-    FileHandle.standardOutput.write(Data("ready\n".utf8))
+    let deadline = start + Double(seconds)
+    let cameraStart: Double?
+    do {
+      cameraStart = try await camera?.start(deadline: deadline)
+      guard CACurrentMediaTime() < deadline else { throw Failure.recordingFailed }
+    } catch {
+      try? await stream.stopCapture()
+      throw error
+    }
+    // Previously connected clients expect exactly "ready" on the first line.
+    let timed = ProcessInfo.processInfo.environment["RECORDLY_CAPTURE_CLOCK"] == "1"
+    let message = timed ? "ready \(epochMs)\n" : "ready\n"
+    FileHandle.standardOutput.write(Data(message.utf8))
     // Closing the parent pipe also ends a capture if the MCP client disconnects.
     let stop = recorder.events.continuation
     FileHandle.standardInput.readabilityHandler = { handle in
@@ -235,18 +265,23 @@ struct WindowCapture {
     let duration = try await asset.load(.duration).seconds
     let audioTracks = try await asset.loadTracks(withMediaType: .audio).count
     guard duration.isFinite && duration > 0 else { throw Failure.recordingFailed }
-    let leadMs = videoLeadMs(firstFrame: recorder.firstVideoTime, ready: start, duration: duration)
+    var cursorWriteFailed = false
     if let pointer {
-      try JSONEncoder().encode(pointer.track.samples.map { $0.shifted(by: leadMs) }).write(
-        to: URL(fileURLWithPath: args[4] + ".cursor.json"), options: .withoutOverwriting)
+      do {
+        try JSONEncoder().encode(pointer.track.samples).write(
+          to: URL(fileURLWithPath: args[4] + ".cursor.json"), options: .withoutOverwriting)
+      } catch {
+        cursorWriteFailed = true
+      }
     }
     // A disconnected MCP client may no longer be listening to stdout.
     // Leave a receipt only once both video files have been finalized.
     let receipt = CaptureReceipt(
       autoZoom: !background && !flags.contains("--no-auto-zoom"),
+      captureStartUnixMs: epochMs,
       durationMs: Int(duration * 1000),
-      webcamOffsetMs: cameraStart.map { Int(($0 - start) * 1000) + leadMs },
-      audioTracks: audioTracks, microphone: microphone, systemAudio: systemAudio)
+      webcamOffsetMs: cameraStart.map { Int(($0 - start) * 1000) },
+      audioTracks: audioTracks, cursorWriteFailed: cursorWriteFailed, microphone: microphone, systemAudio: systemAudio)
     try JSONEncoder().encode(receipt).write(
       to: URL(fileURLWithPath: args[4] + ".capture.json"), options: .withoutOverwriting)
     print(receipt.durationMs)

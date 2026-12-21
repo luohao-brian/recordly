@@ -1,5 +1,6 @@
 import { flushSync } from "react-dom";
 import { packClipSequence, rippleRegionAnchors, rippleRegions } from "../clipSequence";
+import { changeClipSpeed } from "../clipSpanChange";
 import type { EditorHistorySnapshot } from "../editorHistory";
 import type { useAppearanceState } from "../state/useAppearanceState";
 import type { useTimelineState } from "../state/useTimelineState";
@@ -240,27 +241,17 @@ export function planStep(t: Draft, editing: TimelineInput["editing"], e: Planned
 				return applied(clip.id);
 			}
 			const sequence = [...clips];
-			const sourceStartMs = getClipSourceStartMs(clip);
+
 			const at = clips.indexOf(clip);
 			if (e.op === "speed") {
 				if (!supportsPreviewPlaybackRate(e.speed))
 					return { error: "This playback speed is unsupported." };
-				sequence[at] = {
-					...clip,
-					sourceStartMs,
-					speed: e.speed,
-					endMs:
-						clip.startMs +
-						Math.max(
-							1,
-							Math.round(((clip.endMs - clip.startMs) * clip.speed) / e.speed),
-						),
-				};
+				sequence[at] = changeClipSpeed(clip, e.speed);
 			} else {
 				sequence.splice(at + 1, 0, {
 					...clip,
 					id: "clip-" + crypto.randomUUID(),
-					sourceStartMs,
+					sourceStartMs: getClipSourceStartMs(clip),
 				});
 			}
 			const next = packClipSequence(sequence);

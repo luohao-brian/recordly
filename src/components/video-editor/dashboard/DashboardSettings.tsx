@@ -126,9 +126,6 @@ export function DashboardSettings({
 			aria-label={t("settings.dashboard.label", "Dashboard settings")}
 			className="dashboard-settings"
 		>
-			<h1 className="dashboard-settings-title">
-				{t("settings.dashboard.title", "Settings")}
-			</h1>
 			<SettingsSections
 				variant="tabs"
 				initialCategory={

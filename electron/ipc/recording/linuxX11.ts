@@ -278,7 +278,7 @@ export async function seedX11Cursor() {
 			!isCursorCapturePaused() &&
 			!linuxCursorScreenPoint
 		) {
-			setLinuxCursorScreenPoint({ x: Number(x[1]), y: Number(y[1]) });
+			setLinuxCursorScreenPoint({ x: Number(x[1]), y: Number(y[1]), space: "x11-root", updatedAt: Date.now() });
 		}
 	} catch {
 		// Without xdotool the first native input event supplies the initial point.

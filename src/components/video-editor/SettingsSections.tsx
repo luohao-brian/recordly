@@ -17,6 +17,7 @@ import {
 	GearSix,
 	Keyboard,
 	Palette,
+	PuzzlePiece,
 	UserCircle,
 	VideoCamera,
 } from "@/components/ui/icons";
@@ -30,6 +31,7 @@ export type SettingsSection =
 	| "general"
 	| "shortcuts"
 	| "account"
+	| "agents"
 	| "permissions"
 	| "motion"
 	| "recording"
@@ -42,6 +44,7 @@ const categoryIcons = {
 	general: GearSix,
 	shortcuts: Keyboard,
 	account: UserCircle,
+	agents: PuzzlePiece,
 	permissions: BoundingBox,
 	motion: Gauge,
 	recording: VideoCamera,
@@ -61,13 +64,11 @@ export function SettingsSections({
 	categories,
 	variant = "choices",
 	initialCategory = "general",
-	sidebarHeader,
 }: {
 	children: ReactNode;
 	categories: SettingsSection[];
 	variant?: "choices" | "tabs";
 	initialCategory?: SettingsSection;
-	sidebarHeader?: (select: (section: SettingsSection) => void) => ReactNode;
 }) {
 	const { t } = useI18n();
 	const labels: Record<SettingsSection, string> = {
@@ -76,6 +77,7 @@ export function SettingsSections({
 		general: t("settings.categories.general", "General"),
 		shortcuts: t("settings.categories.shortcuts", "Shortcuts"),
 		account: t("settings.categories.account", "Account"),
+		agents: t("settings.categories.agents", "Agents"),
 		permissions: t("settings.categories.permissions", "Permissions"),
 		motion: t("settings.categories.motion", "Motion"),
 		recording: t("settings.categories.recording", "Recording"),
@@ -93,6 +95,7 @@ export function SettingsSections({
 		query.addEventListener("change", update);
 		return () => query.removeEventListener("change", update);
 	}, []);
+	const navigation = useRef<HTMLDivElement>(null);
 	const panel = useRef<HTMLDivElement>(null);
 	const available = categories.filter(
 		(category) => category !== "developer" || import.meta.env.DEV,
@@ -101,7 +104,12 @@ export function SettingsSections({
 	const scrollFade = useScrollFade(panel, active);
 	useLayoutEffect(() => {
 		if (active && panel.current) panel.current.scrollTop = 0;
-	}, [active]);
+		if (narrow) {
+			navigation.current
+				?.querySelector('[role="tab"][aria-selected="true"]')
+				?.scrollIntoView({ block: "nearest", inline: "nearest" });
+		}
+	}, [active, narrow]);
 	if (parent) return <div className="settings-section-flow space-y-6">{children}</div>;
 	if (variant === "tabs") {
 		return (
@@ -113,12 +121,10 @@ export function SettingsSections({
 					orientation={narrow ? "horizontal" : "vertical"}
 					className="dashboard-settings-tabs"
 				>
-					<div className="dashboard-settings-navigation">
-						{sidebarHeader && (
-							<div className="dashboard-settings-sidebar-header">
-								{sidebarHeader(setSelected)}
-							</div>
-						)}
+					<div ref={navigation} className="dashboard-settings-navigation">
+						<h1 className="dashboard-settings-title">
+							<span>{t("settings.dashboard.title", "Settings")}</span>
+						</h1>
 						<TabsList
 							scrollable={narrow}
 							aria-label={t("settings.categories.label", "Settings sections")}

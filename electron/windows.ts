@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { app, BrowserWindow, ipcMain, type WebContents } from "electron";
+import { app, BrowserWindow, type IpcMainEvent, ipcMain, type WebContents } from "electron";
 import {
 	getHudCaptureExcludedProcessIds,
 	shouldProtectHudCapture,
@@ -17,6 +17,7 @@ import {
 	getX11HudRecordingShape,
 	type HudOverlayRegion,
 	type HudOverlayWorkArea,
+	isHudPositionOnDisplays,
 	resizeHudOverlayFallbackBounds,
 	shouldExpandHudOverlayFallback,
 } from "./hudOverlayBounds";
@@ -39,6 +40,7 @@ import { nativeT } from "./nativeI18n";
 import { startOnboardingIntro } from "./onboardingIntro";
 import { permissionAccessoryWindowOwners } from "./permissionAccessoryWindowOwner";
 import { recordingEditorLoading } from "./recordingEditorLoading";
+import { createRecordingHudHandoff } from "./recordingEditorNavigation";
 import { outsideRecordingRects } from "./recordingFocus";
 import { getPackagedRendererBaseUrl } from "./rendererServer";
 
@@ -111,6 +113,7 @@ ipcMain.on("get-editor-startup-view", (event) => {
 				recordingVideoPath: currentRecordingSession?.videoPath,
 				devInput: process.env.RECORDLY_DEV_OPEN_RECORDING_INPUT,
 				smokeExport: process.env.RECORDLY_SMOKE_EXPORT === "1",
+				localBuild: process.env.RECORDLY_LOCAL_BUILD === "1",
 			});
 });
 
@@ -633,6 +636,12 @@ async function setHudCaptureProtection(enabled: boolean) {
 
 const editorWindows = new Set<BrowserWindow>();
 let recordingPreparationActive = false;
+let readyRecordingHud: BrowserWindow | null = null;
+const recordingHudHandoff = createRecordingHudHandoff();
+// Project work supersedes a pending hide, not the recording or webcam preview.
+export function cancelPendingEditorHide(sender: Electron.WebContents) {
+	recordingHudHandoff.cancelFor(BrowserWindow.fromWebContents(sender));
+}
 function getHudEditorMode() {
 	return isHudInEditorMode(
 		editorWindows.size,
@@ -640,9 +649,11 @@ function getHudEditorMode() {
 		hudOverlayRecordingActive,
 	);
 }
-export function setHudRecordingPreparationActive(active: boolean) {
+export function setHudRecordingPreparationActive(active: boolean, editorToHide?: BrowserWindow) {
 	recordingPreparationActive = active;
+	recordingHudHandoff.waitForHud(active ? (editorToHide ?? null) : null);
 	notifyEditorMode();
+	recordingHudHandoff.complete(readyRecordingHud);
 }
 function notifyEditorMode() {
 	if (hudOverlayWindow && !hudOverlayWindow.webContents.isDestroyed()) {
@@ -737,6 +748,7 @@ export function createHudOverlayWindow(startHidden = false): BrowserWindow {
 		if (!win.isDestroyed()) {
 			applyHudOverlayCaptureProtectionToWindow(win, hudOverlayHiddenFromCapture);
 			if (hiddenHud?.window === win) hiddenHud = null;
+			if (readyRecordingHud === win) recordingHudHandoff.complete(win);
 			if (process.platform === "win32" && recordingFocusWindows.length > 0)
 				raiseHudAboveRecordingFocus();
 		}
@@ -796,11 +808,25 @@ export function createHudOverlayWindow(startHidden = false): BrowserWindow {
 		}, 500);
 	});
 
-	const handleHudRendererReady = () => {
-		if (!win.isDestroyed()) {
-			console.log(`[PERF:MAIN] HUD Window: renderer-ready in ${Date.now() - perfStart}ms`);
-			showHudWindow();
-		}
+	win.webContents.on("did-start-loading", () => {
+		if (readyRecordingHud === win) readyRecordingHud = null;
+	});
+	win.webContents.on("render-process-gone", () => {
+		if (readyRecordingHud === win) readyRecordingHud = null;
+		if (hudOverlayWindow === win) recordingHudHandoff.waitForHud(null);
+	});
+	const handleHudRendererReady = (event: IpcMainEvent) => {
+		if (
+			win.isDestroyed() ||
+			hudOverlayWindow !== win ||
+			event.sender !== win.webContents ||
+			event.senderFrame !== win.webContents.mainFrame
+		)
+			return;
+		readyRecordingHud = win;
+		console.log(`[PERF:MAIN] HUD Window: renderer-ready in ${Date.now() - perfStart}ms`);
+		showHudWindow();
+		recordingHudHandoff.complete(win);
 	};
 	ipcMain.on("hud-overlay-renderer-ready", handleHudRendererReady);
 
@@ -838,34 +864,34 @@ export function createHudOverlayWindow(startHidden = false): BrowserWindow {
 	const handleDisplayRemoved = () => {
 		hudUserPosition = null;
 		x11HudDraggedBounds = undefined;
-		if (useX11HudWindowDrag()) applyHudOverlayBounds();
+		applyHudOverlayBounds();
 	};
 	const handleDisplayMetricsChanged = () => {
-		if (hudUserPosition) {
-			const displays = screen.getAllDisplays();
-			const onScreen = displays.some(
-				(d) =>
-					hudUserPosition!.x >= d.workArea.x &&
-					hudUserPosition!.x < d.workArea.x + d.workArea.width &&
-					hudUserPosition!.y >= d.workArea.y &&
-					hudUserPosition!.y < d.workArea.y + d.workArea.height,
-			);
-			if (!onScreen) {
-				hudUserPosition = null;
-			}
+		if (
+			hudUserPosition &&
+			!isHudPositionOnDisplays(
+				hudUserPosition,
+				screen.getAllDisplays().map((display) => display.workArea),
+			)
+		) {
+			hudUserPosition = null;
 		}
 		applyHudOverlayBounds();
 	};
+	screen.on("display-added", handleDisplayMetricsChanged);
 	screen.on("display-removed", handleDisplayRemoved);
 	screen.on("display-metrics-changed", handleDisplayMetricsChanged);
 
 	win.on("closed", () => {
 		stopPointerRecovery();
 		ipcMain.removeListener("hud-overlay-renderer-ready", handleHudRendererReady);
+		if (readyRecordingHud === win) readyRecordingHud = null;
+		screen.removeListener("display-added", handleDisplayMetricsChanged);
 		screen.removeListener("display-removed", handleDisplayRemoved);
 		screen.removeListener("display-metrics-changed", handleDisplayMetricsChanged);
 		if (hudOverlayWindow === win) {
 			hudOverlayWindow = null;
+			recordingHudHandoff.waitForHud(null);
 			x11HudRecordingShapeKey = "";
 			hiddenHud = null;
 			hudOverlayInteractiveBounds = null;
@@ -1183,6 +1209,8 @@ export function createEditorWindow(inactive = false, background = false): Browse
 	const isMac = process.platform === "darwin";
 	const { workArea } = getScreen().getPrimaryDisplay();
 
+	// Centre the 14-point native buttons in AppFrameHeader's 56-point bar.
+	const trafficLightPosition = { x: 16, y: 21 };
 	const win = new BrowserWindow({
 		...workArea,
 		minWidth: Math.min(800, workArea.width),
@@ -1193,7 +1221,7 @@ export function createEditorWindow(inactive = false, background = false): Browse
 		}),
 		...(isMac && {
 			titleBarStyle: "hiddenInset",
-			trafficLightPosition: { x: 16, y: 20 },
+			trafficLightPosition,
 		}),
 		autoHideMenuBar: !isMac,
 		transparent: false,
@@ -1241,6 +1269,16 @@ export function createEditorWindow(inactive = false, background = false): Browse
 	win.on("maximize", publishWindowChrome);
 	win.on("unmaximize", publishWindowChrome);
 	win.webContents.on("did-finish-load", publishWindowChrome);
+	if (isMac) {
+		// AppKit can reset the inset while showing or repositioning a hidden MCP editor.
+		const alignWindowButtons = () => {
+			if (!win.isDestroyed() && !win.isFullScreen() && !win.isSimpleFullScreen())
+				win.setWindowButtonPosition(trafficLightPosition);
+		};
+		win.on("show", () => setImmediate(alignWindowButtons));
+		win.on("moved", alignWindowButtons);
+		win.on("leave-full-screen", alignWindowButtons);
+	}
 
 	win.once("ready-to-show", () => {
 		console.log(`[PERF:MAIN] Editor Window: ready-to-show in ${Date.now() - perfStart}ms`);

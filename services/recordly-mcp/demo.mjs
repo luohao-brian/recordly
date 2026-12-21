@@ -64,11 +64,13 @@ export function registerDemo({ tool, send, title, media, create, ProjectError })
 			)
 				throw new ProjectError("Invalid demo result");
 			try {
-				const project = await create(join(media, file), durationMs, title);
+				const project = await create(join(media, file), durationMs, title, undefined, {
+					timedPointer: true,
+				});
 				return { ...project, file, durationMs, actions };
 			} catch {
 				throw new ProjectError(
-					`Recording saved. Use import_video with file ${file}, durationMs ${durationMs} and an unused title.`,
+					`Recording saved. Use import_video with file ${file}, durationMs ${durationMs} and an unused title. Then use save_edited_copy with changes {"cursorSmoothing":0} to preserve the timed pointer.`,
 				);
 			}
 		},

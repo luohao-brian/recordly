@@ -14,7 +14,7 @@ export const descriptions = {
 		"按 list_windows 返回的 id 录制窗口。macOS 前台窗口助手默认按点击生成缩放，可传 autoZoom=false 关闭。仅 macOS 支持 background=true。默认不录音。使用同一会话的 stop_recording 收尾。",
 	recording_status: "查询窗口录制状态或最近的完成回执。",
 	stop_recording: "使用录制编号停止本会话的窗口录制，保存录制及工程。",
-	recover_recording: "凭录制编号将已完成的原片恢复为新工程。Windows 和 Linux 仅支持最近一次桌面回执。",
+	recover_recording: "按录制编号找回已完成的工程。Windows 和 Linux 可查询本次应用运行中最近 100 次录制回执。",
 	inspect_audio: "在本机检查音轨、静音区间和电平。",
 	check_video: "检查视频格式、帧尺寸、时长和解码情况。",
 	open_project:
@@ -29,7 +29,7 @@ export const descriptions = {
 	list_capture_sources: "列出桌面原生录制源、来源 ID 和当前音频与摄像头开关，不返回图片。",
 	native_recording_status: "读取桌面录制状态、当前编号、启用的输入和最近一次收尾结果。",
 	start_native_recording:
-		"按来源 ID 启动桌面原生录制。三个输入开关须和控制条相同，默认均关。前台模式可能录入遮挡物。先轮询状态再操作。",
+		"按来源 ID 启动桌面原生录制。三个输入开关须和控制条相同，默认均关。Windows 和 Linux 用 region 指定显示器比例区域，macOS 支持的屏幕用 area 指定绝对坐标。保持目标无遮挡，先轮询状态再操作。",
 	pause_recording: "用录制编号暂停当前原生录制。",
 	resume_recording: "用录制编号继续原生录制。",
 	stop_native_recording: "停止指定的原生录制，随后用 wait_for_recording 等待工程落盘。",

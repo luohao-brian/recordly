@@ -186,12 +186,22 @@ export async function play(
 				await pause(75);
 				if (typeof step.target === "string") {
 					const actual = await point(step.target);
-					if (Math.hypot(actual.x - current.x, actual.y - current.y) > 3)
+					if (
+						Math.hypot(actual.x - current.x, actual.y - current.y) >
+						(step.action === "drag" ? 0 : 3)
+					)
 						await glide(actual);
 				}
 				if (step.action === "select") await driver.select(step.target, step.value);
 				else if (step.action !== "hover") {
 					const to = step.action === "drag" ? await point(step.to) : undefined;
+					if (to && typeof step.target === "string") {
+						const source = await point(step.target);
+						if (source.x !== current.x || source.y !== current.y)
+							throw new DemoError(
+								"Drag source moved while locating the destination.",
+							);
+					}
 					pressMs = await mouse("mousePressed", current);
 					if (step.action === "drag" && to) await glide(to, step.durationMs);
 					else await pause(82);

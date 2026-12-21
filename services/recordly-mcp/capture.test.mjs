@@ -1,27 +1,28 @@
+import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { pathToFileURL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { registerCapture } from "./capture.mjs";
 
 // This executable only writes fixture data. Never invoke native capture or TCC.
-const fixture = `#!/usr/bin/env node
+const fixture = `
 const fs=require("node:fs");
 const args=process.argv.slice(2),video=args.at(-1);
 if(args.at(-3)==="999")process.exit(1);
 if(args.includes("list")){console.log('[]');process.exit(0)}
 fs.writeFileSync(video,JSON.stringify(args));
-console.log("ready");
+console.log(process.env.RECORDLY_CAPTURE_CLOCK==="1" && args.includes("--background") ? "ready 1797318895000" : "ready");
 function finish(){
  const webcam=args.includes("--webcam"),microphone=args.includes("--microphone"),systemAudio=args.includes("--system-audio");
  if(webcam)fs.writeFileSync(video+".webcam.mov","webcam");
- fs.writeFileSync(video+".capture.json",JSON.stringify({durationMs:1024,webcamOffsetMs:webcam?65:undefined,audioTracks:microphone||systemAudio?1:0,microphone,systemAudio}));
+ fs.writeFileSync(video+".capture.json",JSON.stringify({durationMs:1024,cursorWriteFailed:args.at(-3)==="333",webcamOffsetMs:webcam?65:undefined,audioTracks:microphone||systemAudio?1:0,microphone,systemAudio}));
  console.log("1024");
  process.exit(0)
 }
@@ -35,22 +36,29 @@ async function setup(t, register = registerCapture) {
 	const helper = join(media, "fixture.cjs");
 	await writeFile(helper, fixture, { mode: 0o700 });
 	const projects = [];
-	function connect() {
+	function connect(onCreate) {
 		const handlers = new Map(),
 			input = new EventEmitter();
 		register({
 			media,
-			helper: process.execPath,
-			helperArgs: [helper],
+			helper,
+			launch: (file, args, options) => spawn(process.execPath, [file, ...args], options),
+			listProjects: async () => projects.map((p) => p.title + ".recordly"),
+			async read(name) {
+				const project = projects.find((p) => p.title + ".recordly" === name);
+				if (!project) throw Object.assign(Error("missing"), { code: "ENOENT" });
+				return { project, revision: project.revision ?? "a".repeat(64) };
+			},
 			input,
 			ProjectError: Error,
 			title: z.string(),
 			tool(name, _description, schema, handler) {
 				handlers.set(name, (args) => handler(z.object(schema).parse(args)));
 			},
-			async create(videoPath, durationMs, title, webcam, zooms) {
+			async create(videoPath, durationMs, title, webcam, { projectId, zoomRegions: zooms }) {
 				if (title === "taken") throw Error("title collision");
-				projects.push({ videoPath, durationMs, title, webcam, zooms });
+				await onCreate?.(videoPath);
+				projects.push({ videoPath, durationMs, title, webcam, projectId, zooms });
 				return { name: title + ".recordly", revision: "a".repeat(64) };
 			},
 		});
@@ -89,6 +97,17 @@ test("capture defaults, status, mismatched session and successful stop", async (
 	assert.equal((await call("recording_status")).recent.length, 1);
 });
 
+test("a missing cursor sidecar warns without losing the saved project", async (t) => {
+	const { connect } = await setup(t);
+	const { call } = connect();
+	const { recordingId } = await call("start_recording", { ...start, pid: 333 });
+	const result = await call("stop_recording");
+	assert.equal(result.state, "completed");
+	assert.match(result.cursorWarning, /cursor track/);
+	const recovered = await connect().call("recover_recording", { recordingId, title: "Other" });
+	assert.equal(recovered.name, result.name);
+	assert.equal(recovered.cursorWarning, result.cursorWarning);
+});
 test("capture forwards only explicit device flags and associates the camera track", async (t) => {
 	const { connect, projects } = await setup(t);
 	const { call } = connect();
@@ -154,12 +173,112 @@ test("recovery refuses symlinks and invalid IDs", async (t) => {
 		path + ".capture.json",
 		JSON.stringify({ durationMs: 1010, audioTracks: 0, microphone: false, systemAudio: false }),
 	);
-	await symlink(path + ".capture.json", path);
+	try {
+		await symlink(path + ".capture.json", path);
+	} catch (error) {
+		if (process.platform !== "win32" || error.code !== "EPERM") throw error;
+		return t.skip("Creating symlinks requires Windows Developer Mode or elevation.");
+	}
 	await assert.rejects(call("recover_recording", { recordingId, title: "Unsafe" }));
 	await assert.rejects(
 		call("recover_recording", { recordingId: "../../invalid", title: "Unsafe" }),
 	);
 	assert.equal(projects.length, 0);
+});
+
+test("background status uses the helper clock even when startup was delayed", async (t) => {
+	const { call } = (await setup(t)).connect();
+	const session = await call("start_recording", { ...start, background: true });
+	assert.equal(session.captureStartUnixMs, 1797318895000);
+	assert.equal((await call("recording_status")).captureStartUnixMs, session.captureStartUnixMs);
+	await call("stop_recording", { recordingId: session.recordingId });
+});
+
+test("different clients racing to recover a recording publish one project", async (t) => {
+	const { connect, projects } = await setup(t);
+	const client = connect();
+	const { recordingId } = await client.call("start_recording", { ...start, title: "taken" });
+	await assert.rejects(client.call("stop_recording"));
+	const [a, b] = await Promise.all(
+		["First", "Second"].map((title) =>
+			connect(() => delay(100)).call("recover_recording", { recordingId, title }),
+		),
+	);
+	assert.equal(projects.length, 1);
+	assert.deepEqual(a, b);
+});
+
+test("receipt rename failure keeps published identity across connections", async (t) => {
+	const { connect, projects } = await setup(t);
+	const { call } = connect(async (video) => {
+		const receipt = video + ".capture.json";
+		await rename(receipt, receipt + ".old");
+		await mkdir(receipt);
+	});
+	const { recordingId } = await call("start_recording", start);
+	const saved = await call("stop_recording");
+	assert.equal(saved.state, "completed");
+	assert.match(saved.warning, /Receipt update failed/);
+	const receipt = saved.videoPath + ".capture.json";
+	await rm(receipt, { recursive: true });
+	await rename(receipt + ".old", receipt);
+	const recovered = await connect().call("recover_recording", { recordingId, title: "Other" });
+	assert.equal(recovered.name, "Intro.recordly");
+	assert.equal(projects.length, 1);
+});
+
+test("a retained receipt claim follows a renamed project but never a copy of the take", async (t) => {
+	const { connect, projects } = await setup(t);
+	const { call } = connect(async (video) => {
+		const path = video + ".capture.json";
+		await rename(path, path + ".old");
+		await mkdir(path);
+	});
+	const { recordingId } = await call("start_recording", start);
+	const saved = await call("stop_recording");
+	const path = saved.videoPath + ".capture.json";
+	await rm(path, { recursive: true });
+	await rename(path + ".old", path);
+	const original = projects[0];
+	projects.unshift({ ...original, projectId: randomUUID() });
+	original.title = "Renamed";
+	const fresh = connect();
+	const status = await fresh.call("recording_status", { recordingId });
+	assert.equal(status.name, "Renamed.recordly");
+	const recovered = await fresh.call("recover_recording", { recordingId, title: "Other" });
+	assert.equal(recovered.name, "Renamed.recordly");
+	assert.equal(projects.length, 2);
+	projects.push({ ...original, title: "Duplicate" });
+	await assert.rejects(
+		fresh.call("recover_recording", { recordingId, title: "Other" }),
+		/Multiple projects/,
+	);
+	assert.equal(projects.length, 3);
+});
+
+test("completed receipts resolve the latest revision after a rename and never recreate deleted projects", async (t) => {
+	const { connect, projects } = await setup(t);
+	const { call } = connect();
+	const { recordingId } = await call("start_recording", start);
+	await call("stop_recording");
+	const original = projects[0];
+	projects.unshift({ ...original, projectId: randomUUID() });
+	original.title = "Moved";
+	original.revision = "b".repeat(64);
+	const fresh = connect();
+	for (const status of [call, fresh.call]) {
+		const result = await status("recording_status", { recordingId });
+		assert.equal(result.name, "Moved.recordly");
+		assert.equal(result.revision, original.revision);
+	}
+	const recover = () => fresh.call("recover_recording", { recordingId, title: "Other" });
+	assert.equal((await recover()).name, "Moved.recordly");
+	projects.pop();
+	const missing = await recover();
+	assert.equal(missing.state, "completed");
+	assert.equal(missing.name, undefined);
+	assert.match(missing.projectWarning, /already saved/);
+	assert.equal(projects.length, 1);
 });
 
 test("window helper forwards the automatic zoom opt-out and preserves the original recording", async (t) => {

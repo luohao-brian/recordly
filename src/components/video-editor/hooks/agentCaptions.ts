@@ -1,7 +1,10 @@
 import { flushSync } from "react-dom";
 import { serializeSrt, serializeVtt } from "@/shared/captionSidecars";
 import { getCaptionPreset } from "../captionPresets";
-import type { useAutoCaptionController } from "../captions/useAutoCaptionController";
+import type {
+	CommitTranscription,
+	useAutoCaptionController,
+} from "../captions/useAutoCaptionController";
 import { captionSpanToSource, projectCaptionCues, retimeCaptionFragment } from "../captionTimeline";
 import { chooseVariant, retimedAlternates, validTrack, variants } from "../captionTracks";
 import type { useTimelineState } from "../state/useTimelineState";
@@ -32,20 +35,27 @@ interface Input {
 	t: ReturnType<typeof useTimelineState>;
 	autoCaptionController: ReturnType<typeof useAutoCaptionController>;
 	revision: string;
+	commitTranscription?: CommitTranscription;
 	current: { current: string | null };
 }
 
+// MCP exposes millisecond ranges. A sub-millisecond fragment may round away,
+// so it must not require a translation that the client cannot discover.
+function visibleCaptionFragments(t: Input["t"]) {
+	return projectCaptionCues(t.autoCaptions, t.clipRegions).filter(
+		({ startMs, endMs }) => Math.round(endMs) > Math.round(startMs),
+	);
+}
+
 export function agentCaptions(
-	{ t, autoCaptionController, revision, current }: Input,
+	{ t, autoCaptionController, revision, current, commitTranscription }: Input,
 	edit: AgentCaptionsEdit,
 ) {
 	if (edit.op === "suggest_cuts") return suggestCuts(t.autoCaptions, t.clipRegions, edit);
 	if (edit.op === "translate" || edit.op === "switch_track") {
 		if (!validTrack(edit.language) || (edit.op === "translate" && edit.language === "original"))
 			return { error: "Invalid language track." };
-		const visible = new Set(
-			projectCaptionCues(t.autoCaptions, t.clipRegions).map((c) => c.sourceCueId),
-		);
+		const visible = new Set(visibleCaptionFragments(t).map((c) => c.sourceCueId));
 		if (!visible.size) return { error: "No captions in this timeline." };
 		const translations = new Map<string, string>();
 		if (edit.op === "translate") {
@@ -91,25 +101,26 @@ export function agentCaptions(
 	if (edit.op === "transcribe") {
 		if (t.autoCaptions.length && !edit.replaceExisting)
 			return { error: "Confirm replacement of existing captions first." };
-		return autoCaptionController.startAgentTranscription(() => current.current === revision);
+		return autoCaptionController.startAgentTranscription(
+			() => current.current === revision,
+			commitTranscription,
+		);
 	}
 	if (edit.op === "read" || edit.op === "export") {
-		const fragments = projectCaptionCues(t.autoCaptions, t.clipRegions);
-		const track = edit.op === "read" ? edit.track : undefined;
+		const fragments = visibleCaptionFragments(t);
+		const track = edit.op === "read" && edit.limit > 0 ? edit.track : undefined;
 		if (track && fragments.some((c) => !chooseVariant(c.sourceCue, track)))
 			return { error: "Requested language track is incomplete." };
-		const cues = fragments
-			.map(({ sourceCueId, sourceCue, clip, text, startMs, endMs }) => ({
-				language: track ?? sourceCue.language ?? "original",
-				activeLanguage: sourceCue.language ?? "original",
-				tracks: variants(sourceCue).map((track) => track.language),
-				clipId: clip.id,
-				id: sourceCueId,
-				text: track ? (chooseVariant(sourceCue, track)?.text ?? text) : text,
-				startMs: Math.round(startMs),
-				endMs: Math.round(endMs),
-			}))
-			.filter((cue) => cue.endMs > cue.startMs);
+		const cues = fragments.map(({ sourceCueId, sourceCue, clip, text, startMs, endMs }) => ({
+			language: track ?? sourceCue.language ?? "original",
+			activeLanguage: sourceCue.language ?? "original",
+			tracks: variants(sourceCue).map((track) => track.language),
+			clipId: clip.id,
+			id: sourceCueId,
+			text: track ? (chooseVariant(sourceCue, track)?.text ?? text) : text,
+			startMs: Math.round(startMs),
+			endMs: Math.round(endMs),
+		}));
 		if (edit.op === "export")
 			return {
 				count: cues.length,
@@ -167,7 +178,11 @@ export function agentCaptions(
 			});
 			startMs = mapped.startMs;
 			endMs = mapped.endMs;
-			if (startMs >= endMs) return { error: "Caption is too short for this clip speed." };
+			if (
+				startMs >= endMs ||
+				cue.alternates?.some((track) => (track.words?.length ?? 0) > endMs - startMs)
+			)
+				return { error: "Caption is too short for this clip speed." };
 		}
 		cues.push(
 			text === cue.text && startMs === cue.startMs && endMs === cue.endMs
@@ -179,7 +194,7 @@ export function agentCaptions(
 						endMs,
 						words: undefined,
 						...(startMs !== cue.startMs || endMs !== cue.endMs
-							? retimedAlternates(cue)
+							? retimedAlternates(cue, startMs, endMs)
 							: {}),
 					},
 		);

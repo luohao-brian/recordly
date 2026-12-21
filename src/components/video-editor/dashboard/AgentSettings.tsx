@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { AgentAction, AgentClient, AgentStatus, Scope } from "@/shared/editorAgent";
+import type { AgentAction, AgentClient, AgentStatus, Scope } from "@/shared/localAgent";
 import { SettingsRow } from "../SettingsRow";
 
 const clients = {

@@ -47,6 +47,7 @@ final class Harness: @unchecked Sendable {
     var lastResumeHostTime: CMTime?
     var accumulatedPausedDuration: CMTime = .zero
     var firstSampleTime: CMTime = .zero
+    func reportVideoClock() {}
 ${pauseAndResume.replace(/CMSampleBuffer/g, "StubSampleBuffer")}
 ${adjustedTime.replace(/CMSampleBuffer/g, "StubSampleBuffer").replace(/\tprivate func /g, "\tfunc ")}
 ${timelineHelpers.replace(/\tprivate func /g, "\tfunc ")}

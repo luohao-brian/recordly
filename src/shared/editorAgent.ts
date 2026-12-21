@@ -1,7 +1,13 @@
 import type { AnnotationRegion } from "../components/video-editor/types";
 
 export type CheckpointRequest = { project: string } & (
-	| { op: "save"; label: string; snapshot: unknown; reviewId?: string }
+	| { op: "save"; label: string; snapshot: unknown; reviewId?: string; attemptId?: string }
+	| {
+			op: "discard_attempt" | "accept_attempt";
+			currentPath?: string;
+			reviewId: string;
+			attemptId: string;
+	  }
 	| { op: "list" }
 	| { op: "restore"; id: string }
 );
@@ -65,20 +71,9 @@ type EditorCommand =
 	| import("../components/video-editor/hooks/agentExport").AgentExportCommand;
 
 export type EditorRequest = EditorCommand & { root: string; conversationId?: string };
-export type EditorListener = (command: EditorRequest) => Promise<unknown>;
-export type AgentClient =
-	| "cli"
-	| "claudeCode"
-	| "pi"
-	| "prime"
-	| "dsh"
-	| "opencode"
-	| "codex"
-	| "claude"
-	| "cursor"
-	| "vscode"
-	| "other";
-export type Scope = "read" | "edit" | "capture" | "frames" | "export" | "local";
+export type EditorListener = (command: EditorRequest, isActive: () => boolean) => Promise<unknown>;
+export type AgentClient = keyof typeof import("./agentClients").agentClients;
+export type Scope = import("../../services/recordly-mcp/permissions.mjs").Scope;
 export type AgentAction = {
 	client: AgentClient;
 	op: "connect" | "disconnect" | "test";
@@ -86,6 +81,7 @@ export type AgentAction = {
 };
 export type Connection = { command: string; args: string[]; env: Record<string, string> };
 export type AgentStatus = {
+	needsRepair?: AgentClient[];
 	clients: Partial<Record<AgentClient, Scope>>;
 	error?: string;
 	tested?: number;

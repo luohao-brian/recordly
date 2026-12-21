@@ -130,7 +130,7 @@ describe("X11 recording lifetime", () => {
 	it("keeps one clock and one recording across pause / resume, then publishes a validated MP4", async () => {
 		expect(await start()).toBe(origin);
 		await seedX11Cursor();
-		expect(mocks.seed).toHaveBeenCalledWith({ x: 201, y: 304 });
+		expect(mocks.seed).toHaveBeenCalledWith({ x: 201, y: 304, space: "x11-root", updatedAt: expect.any(Number) });
 		expect(await setX11CapturePaused(true)).toEqual({ success: true });
 		await setX11CapturePaused(true);
 		expect(mocks.pause).toHaveBeenCalledOnce();

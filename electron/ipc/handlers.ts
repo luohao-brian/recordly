@@ -1,3 +1,5 @@
+import type { RecordingEditorOptions } from "../recordingEditorNavigation";
+import { cancelPendingEditorHide } from "../windows";
 import { BrowserWindow, ipcMain } from "electron";
 import { registerAssetHandlers } from "./register/assets";
 import { registerCaptionHandlers } from "./register/captions";
@@ -7,10 +9,12 @@ import { registerExportHandlers } from "./register/export";
 import { registerExportDiagnosticHandlers } from "./register/exportDiagnostics";
 import { registerGifOptimizationHandlers } from "./register/gifOptimization";
 import { registerPermissionHandlers } from "./register/permissions";
+import { registerPreviewProxyHandlers } from "./register/previewProxy";
 import { registerProjectHandlers } from "./register/project";
 import { registerRecordingHandlers } from "./register/recording";
 import { registerSettingsHandlers } from "./register/settings";
 import { registerSourceHandlers } from "./register/sources";
+import { registerVisionMaskHandlers } from "./register/visionMasks";
 import {
 	selectedSource,
 	setNativeScreenRecordingActive,
@@ -59,18 +63,20 @@ export function killWindowsCaptureProcess() {
 export function registerIpcHandlers(
 	createEditorWindow: () => void,
 	createSourceSelectorWindow: () => BrowserWindow,
-	_getMainWindow: () => BrowserWindow | null,
+	recordingEditor: RecordingEditorOptions,
 	getSourceSelectorWindow: () => BrowserWindow | null,
 	onRecordingStateChange?: (recording: boolean, sourceName: string) => void,
 	_authFlowStorageHooks?: import("../authStorage").AuthFlowStorageHooks,
 ) {
 	const { pickSourceList } = registerSourceHandlers({
 		createEditorWindow,
+		recordingEditor,
 		createSourceSelectorWindow,
 		getSourceSelectorWindow,
 	});
 	registerCapturePickerHandlers({ pickSourceList });
 	registerRecordingHandlers(onRecordingStateChange);
+	registerVisionMaskHandlers();
 	registerPermissionHandlers();
 	registerClipboardHandlers();
 	ipcMain.handle("announcements:get", () => null);
@@ -78,8 +84,9 @@ export function registerIpcHandlers(
 	registerExportHandlers();
 	registerGifOptimizationHandlers();
 	registerExportDiagnosticHandlers();
-	registerCaptionHandlers();
+	registerCaptionHandlers(cancelPendingEditorHide);
 
-	registerProjectHandlers();
+	registerPreviewProxyHandlers();
+	registerProjectHandlers(cancelPendingEditorHide);
 	registerSettingsHandlers();
 }

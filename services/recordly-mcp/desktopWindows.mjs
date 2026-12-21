@@ -23,7 +23,7 @@ export function registerDesktopWindows({
 	let active,
 		starting = false,
 		ended = false;
-	const status = () => call("status");
+	const status = (id) => call("status", id ? { recordingId: id } : {});
 
 	async function finish(receipt, projectTitle) {
 		const file = receipt.fileName;
@@ -54,7 +54,7 @@ export function registerDesktopWindows({
 		const deadline = Date.now() + 45000;
 		let requested = false;
 		while (Date.now() < deadline) {
-			const state = await status();
+			const state = await status(id);
 			if (state.completed?.recordingId === id) {
 				if (state.completed.projectName) return finish(state.completed, session.title);
 				// Wait for the editor's atomic first save, including its generated zooms.
@@ -158,7 +158,7 @@ export function registerDesktopWindows({
 		"Read the active or latest recording.",
 		{ recordingId: recordingId.optional() },
 		async ({ recordingId: id }) => {
-			const s = await status();
+			const s = await status(id);
 			if (id && s.completed?.recordingId === id)
 				return { ...s.completed, state: "recoverable" };
 			if (id && s.recordingId !== id) throw new ProjectError("当前没有匹配的录制。");
@@ -178,12 +178,12 @@ export function registerDesktopWindows({
 	);
 	tool(
 		"recover_recording",
-		"Recover the most recent native take.",
+		"Recover a completed native take by ID.",
 		{ recordingId, title },
 		async ({ recordingId: id, title }) => {
-			const s = await status();
+			const s = await status(id);
 			if (s.completed?.recordingId !== id)
-				throw new ProjectError("最近的回执与录制编号不符。");
+				throw new ProjectError("找不到对应录制编号的回执。");
 			return finish(s.completed, title);
 		},
 		false,

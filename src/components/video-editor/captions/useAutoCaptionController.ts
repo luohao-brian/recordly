@@ -24,8 +24,11 @@ type Translator = (
 	params?: Record<string, string | number>,
 ) => string;
 
+export type CommitTranscription = (apply: () => boolean) => Promise<boolean>;
+
 interface UseAutoCaptionControllerParams {
 	t: Translator;
+	projectPath: string | null;
 	videoPath: string | null;
 	setVideoPath: Dispatch<SetStateAction<string | null>>;
 	videoSourcePath: string | null;
@@ -49,6 +52,7 @@ interface UseAutoCaptionControllerParams {
 }
 
 export function useAutoCaptionController({
+	projectPath,
 	t,
 	videoPath,
 	setVideoPath,
@@ -268,6 +272,7 @@ export function useAutoCaptionController({
 	const generate = useCallback(
 		async (
 			isCurrent?: () => boolean,
+			commitTranscription?: CommitTranscription,
 		): Promise<"completed" | "stale" | "no_speech" | undefined> => {
 			if (
 				captionGenerationInFlightRef.current ||
@@ -356,11 +361,19 @@ export function useAutoCaptionController({
 					return;
 				}
 				if (isCurrent && !result.cues.length) return "no_speech";
-				toast.dismiss(captionFailureToast.id);
-				setAutoCaptions(result.cues);
-				if (result.cues.length > 0) {
-					setAutoCaptionSettings((current) => ({ ...current, enabled: true }));
-				}
+				const cues = result.cues;
+				const apply = () => {
+					if (isCurrent && !isCurrent()) return false;
+					toast.dismiss(captionFailureToast.id);
+					setAutoCaptions(cues);
+					if (cues.length > 0) {
+						setAutoCaptionSettings((current) => ({ ...current, enabled: true }));
+					}
+
+					return true;
+				};
+				if (!(commitTranscription ? await commitTranscription(apply) : apply()))
+					return "stale";
 				toast.success(
 					te("captionsGenerated", "Captions generated: {{count}}", {
 						count: result.cues.length,
@@ -405,6 +418,7 @@ export function useAutoCaptionController({
 	// discard results if another project or revision became current meanwhile.
 	const agentJob = useRef<{
 		source: string;
+		projectPath: string | null;
 		status: "running" | "completed" | "failed" | "stale" | "no_speech";
 	} | null>(null);
 	const modelInstalled = Boolean(
@@ -415,10 +429,16 @@ export function useAutoCaptionController({
 		return {
 			model: captionModelId,
 			modelInstalled,
-			status: job && job.source === videoSourcePath ? job.status : "idle",
+			status:
+				job && job.source === videoSourcePath && job.projectPath === projectPath
+					? job.status
+					: "idle",
 		};
 	};
-	const startAgentTranscription = (isCurrent: () => boolean) => {
+	const startAgentTranscription = (
+		isCurrent: () => boolean,
+		commitTranscription?: CommitTranscription,
+	) => {
 		if (
 			captionGenerationInFlightRef.current ||
 			modelOperationRef.current ||
@@ -428,9 +448,9 @@ export function useAutoCaptionController({
 		if (!videoSourcePath) return { error: "Wait for a local source video." };
 		if (!modelInstalled)
 			return { error: "Install the selected local speech model in Recordly first." };
-		agentJob.current = { source: videoSourcePath, status: "running" };
+		agentJob.current = { projectPath, source: videoSourcePath, status: "running" };
 		const job = agentJob.current;
-		void generate(isCurrent).then(
+		void generate(() => agentJob.current === job && isCurrent(), commitTranscription).then(
 			(status) => {
 				job.status = status ?? "failed";
 			},
@@ -459,6 +479,12 @@ export function useAutoCaptionController({
 		handleDeleteWhisperSmallModel,
 		handleGenerateAutoCaptions,
 		getTranscriptionStatus,
+		captureTranscriptionReset: () => {
+			const previous = agentJob.current;
+			return () => {
+				if (agentJob.current === previous) agentJob.current = null;
+			};
+		},
 		startAgentTranscription,
 		handleSaveAutoCaptionEdit,
 	};

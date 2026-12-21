@@ -28,7 +28,7 @@ description: 使用本机或云电脑上的 Recordly 录制指定应用窗口，
 
 1. 在主页点「新建录制」，确认控制条可见。仅有 doctor 的 recorderAvailable 或 idle 状态不能证明控制条已显示。调用 `native_recording_status` 确认空闲及输入开关。默认关闭麦克风、系统音频和摄像头。保持目标在前台且无遮挡。
 2. 用 `list_windows` 查询目标标题的一部分，传 `{"application":"示例看板","background":false}`。核对唯一窗口，使用返回的完整字符串 id。没有匹配就停止，不能自动改录屏幕。Wayland 系统选择器需要用户手动选择。
-3. 在同一 MCP 会话中调用 `start_recording`，传 id、唯一工程名 title、`background:false` 和 maxSeconds。记下 recordingId，调用 `recording_status` 后用该编号 `stop_recording`。客户端中断后只可用相同编号核验最近一次完成回执，再按需 `recover_recording`。
+3. 在同一 MCP 会话中调用 `start_recording`，传 id、唯一工程名 title、`background:false` 和 maxSeconds。记下 recordingId，调用 `recording_status` 后用该编号 `stop_recording`。客户端中断后用原编号核验回执，再按需 `recover_recording`。
 4. CLI 可使用 `recordly record 12 -` 从标准输入读一份 UTF-8 JSON，如 `{"id":"替换为已核验的窗口编号","title":"演示一","background":false}`。在 PowerShell 中注意管道的 UTF-8 编码。录完后核验时长、画面和轨迹。设备和捕获后端决定是否有独立的指针事件。
 
 Windows 按窗口范围裁切显示器时，遮挡物也可能进入画面。带时限和工程名的窗口命令会在录制期间隐藏控制条，通过 `recording_status` 检查状态，用 `stop_recording` 提前结束。手动录制仍显示控制条。
@@ -47,12 +47,13 @@ Linux 本地 X11 单窗口录制默认按窗口 ID 采集，系统音频应关�
 
 前台窗口助手以 60 fps 为采集目标，实际帧率取决于窗口刷新和系统负载。首次保存和恢复录制时默认按点击生成自动镜头，传 `autoZoom:false` 可关闭。用 inspect_project 查看原工程的 zooms，保留原工程直接导出。后台模式仍以 30 fps 为目标。
 
-需要桌面控制条、桌面自动缩放偏好或暂停、恢复时，确认窗口无遮挡，打开新建录制，再用 list_capture_sources、native_recording_status 和 start_native_recording。音视频设置与控制条保持一致。通过 recordingId 控制暂停、恢复、停止，并用 wait_for_recording 确认完成。
+需要桌面控制条、桌面自动缩放偏好或暂停、恢复时，确认窗口无遮挡，打开新建录制，再用 list_capture_sources、native_recording_status 和 start_native_recording。音视频设置与控制条保持一致。通过 recordingId 控制暂停、恢复、停止，并用 wait_for_recording 确认完成。超时后继续查同一编号。桌面应用在本次运行中保留最近 100 个完成回执，重启后用 list_projects 查找已保存的工程。
+- 区域录制先用 list_capture_sources 选择显示器。Windows 和 Linux 的 `region` 使用显示器宽高的比例，`x`、`y`、`width`、`height` 都在 0 到 1 之间，区域须落在屏幕内。macOS 支持的屏幕用 `area` 传绝对桌面坐标，宽高为至少 32 的偶数。
 
 ## 编辑和验收
 
 - 用 list_projects 和 inspect_project 确认工程，再调用 open_project。保留已有未保存编辑。修改前先 get_editor_state 和 save_checkpoint。每次写入后重新获取 revision。可用 restore_checkpoint 回滚。
 - 使用 edit_clips、edit_visuals、edit_zoom、edit_effect、edit_captions 或 edit_timeline。调用前查看当前参数定义。时间单位毫秒。手工字幕不需要模型。直接使用已有本地媒体，默认不下载、不上传、不调用外部服务。
 - 验收自动缩放时，在副本上先完成裁剪和变速，再用 edit_timeline 的 `{"action":"auto_zoom"}`。相邻松开和下次按下间隔不超过 2500 毫秒时可能合并镜头。核对原生轨迹中的可见位置、按下与松开，再检查镜头的模式、时刻、焦点和成片。区分用户手动操作、桌面工具的实际输入与 set_pointer_track 合成的轨迹。
-- 首次交付优先 export_mp4 1080p、30 fps。长任务传 wait=false，再用 export_status 确认。用 check_video 核对尺寸、时长及音轨。export_png 根据成片 exportId 和 timeMs 保存到本机。export_gif 生成动图，export_captions 导出 SRT 或 VTT。取图给客户端须单独授权。
+- 首次交付优先 export_mp4 1080p、30 fps。按具体需求传 `resolution`、`fps`（24、30 或 60）和 `quality`（fast、balanced 或 quality，默认 balanced）。长任务传 `wait:false`，用返回的 `jobId` 查询 `export_status`，查询超时继续查原任务。用 check_video 核对尺寸、时长及音轨。export_png 根据成片 exportId 和 timeMs 保存到本机。export_gif 生成动图，export_captions 导出 SRT 或 VTT。取图给客户端须单独授权。
 - 默认资料库在 ~/Movies/Recordly。原片、工程、成片分别在 Media、Media/Projects、Exports。自定义录制路径时以 doctor 和实际返回为准。保留有引用的源媒体和光标轨迹。汇报工程、成片和实际验证范围。

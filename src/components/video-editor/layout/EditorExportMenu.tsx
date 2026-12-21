@@ -1,3 +1,4 @@
+import { uiSpring } from "@/lib/uiSpring";
 import { useI18n as useUiLocale } from "@/contexts/I18nContext";
 import "./EditorExportMenu.css";
 import { motion, useReducedMotion } from "motion/react";
@@ -175,6 +176,10 @@ export function EditorExportMenu(props: Props) {
 
 	const settingsForm = (
 		<ExportSettingsMenu
+			nativeMetalExport={
+				exportSettings.metalAvailable ? exportSettings.nativeMetalExport : undefined
+			}
+			onNativeMetalExportChange={exportSettings.setNativeMetalExport}
 			advancedExportSettings={exportSettings.advancedExportSettings}
 			onAdvancedExportSettingsChange={exportSettings.setAdvancedExportSettings}
 			customExportResolution={exportSettings.customExportResolution}
@@ -248,7 +253,7 @@ export function EditorExportMenu(props: Props) {
 					<motion.div
 						initial={false}
 						animate={{ height: contentHeight ?? "auto" }}
-						transition={{ duration: reducedMotion ? 0 : 0.22, ease: "easeInOut" }}
+						transition={reducedMotion ? { duration: 0 } : uiSpring}
 						className="max-h-[inherit] overflow-hidden"
 					>
 						<div

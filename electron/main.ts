@@ -1121,7 +1121,10 @@ app.whenReady().then(async () => {
 			else createEditorWindowWrapper();
 		},
 		createSourceSelectorWindowWrapper,
-		() => mainWindow,
+		{
+			findEditor: () => (getOnboardingWindow() ? null : getExistingEditorWindow()),
+			canReload: () => !editorHasUnsavedChanges && exportingRenderers.size === 0,
+		},
 		() => sourceSelectorWindow,
 		(recording: boolean, sourceName: string) => {
 			selectedSourceName = sourceName;

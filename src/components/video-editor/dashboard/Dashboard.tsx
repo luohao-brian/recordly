@@ -1,3 +1,4 @@
+import { InstallMcp } from "../layout/InstallMcp";
 import { Card, Modal } from "@heroui/react";
 import { useEffect } from "react";
 
@@ -32,6 +33,7 @@ export function Dashboard(props: DashboardProps) {
 		<>
 			<Modal isOpen={props.open} onOpenChange={props.onOpenChange}>
 				<Modal.Backdrop
+					isKeyboardDismissDisabled
 					variant="transparent"
 					className="app-frame-overlay dashboard-page-overlay"
 				>
@@ -53,8 +55,9 @@ export function Dashboard(props: DashboardProps) {
 												? uiText("ui.settings")
 												: model.section === "shared"
 													? uiText("ui.sharedLinks")
-													: uiText("ui.library"))}
+													: uiText("ui.home"))}
 									</span>
+									<InstallMcp />
 								</div>
 								<div className="sliding-highlight-group flex items-center gap-3">
 									<SlidingHighlight items=".button--ghost" />
@@ -85,18 +88,29 @@ export function Dashboard(props: DashboardProps) {
 									{model.section !== "settings" && model.section !== "shared" && (
 										<>
 											<DashboardToolbar
+												key={model.section}
 												{...view}
+												compact
 												title={model.activeFolder?.name}
-												count={model.visible.length}
-											/>
-											<DashboardFilters
-												{...view}
-												onCleanup={() => model.setCleanupOpen(true)}
-											/>
+												selecting={model.selecting}
+												optionsActive={
+													model.period !== "all" ||
+													model.sort !== "recent" ||
+													model.sortDirection !== "desc"
+												}
+											>
+												<DashboardFilters
+													{...view}
+													onCleanup={() => model.setCleanupOpen(true)}
+												/>
+											</DashboardToolbar>
 										</>
 									)}
 									<DashboardGrid {...view} />
 								</Card>
+							</div>
+							<div role="status" className="sr-only">
+								{model.openingProject && uiText("ui.loadingProject")}
 							</div>
 						</Modal.Dialog>
 					</Modal.Container>

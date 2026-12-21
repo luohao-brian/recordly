@@ -4,6 +4,10 @@ import { resolveEditorStartupView } from "./editorStartupView";
 it("shows Home for an empty app session", () => {
 	expect(resolveEditorStartupView({})).toBe("home");
 });
+it("mounts the MCP editor on a cold start of the local desktop", () => {
+	expect(resolveEditorStartupView({ localBuild: true })).toBe("editor");
+	expect(resolveEditorStartupView({ localBuild: false })).toBe("home");
+});
 for (const source of [
 	{ projectPath: "/projects/demo.recordly" },
 	{ videoPath: "/recordings/demo.mp4" },

@@ -2,7 +2,7 @@
 
 在 macOS、Linux 和 Windows 上录制应用窗口。支持独立鼠标轨迹的录制可按点击生成自动缩放镜头，也可以用 MCP 指定镜头。打开本地工程后，可以在时间线上剪辑、调节光标与点击波纹、添加字幕并导出视频。
 
-本仓库是基于 [Recordly 社区项目](https://github.com/webadderallorg/Recordly) 和作者 MCP 分支的独立维护版本。桌面应用、命令行、MCP 服务和 Skill 都在同一个项目里开发、构建和提交。
+本仓库是基于 [Recordly 社区项目](https://github.com/webadderallorg/Recordly) 主线及其原生 MCP 的本地化版本，保留 CUA 客户端接入。桌面应用、命令行、MCP 服务和 Skill 都在同一个项目里开发、构建和提交。
 
 ## 本地构建
 
@@ -84,21 +84,21 @@ Linux 和 macOS 的命令位于 `~/.local/bin`，Windows 位于 `%APPDATA%\npm`�
 
 ### 同步社区
 
-[版本锁](upstream.lock.json) 固定社区主线、MCP 分支、合并树和本地资源的 Git 对象 ID。首次准备环境时，同步工具在临时目录合并上游，只补齐锁内指定的未跟踪文件。包括图像、字体、原生程序、上游专用服务和包含路径或凭据样例的测试文件。下载内容会按哈希核对，已有本地修改会受到保护。临时目录使用完即释放。
+[版本锁](upstream.lock.json) 固定含原生 MCP 的社区主线、源码树和本地资源的 Git 对象 ID。首次准备环境时，同步工具在临时目录合并上游，只补齐锁内指定的未跟踪文件。包括图像、字体、原生程序、上游专用服务和包含路径或凭据样例的测试文件。下载内容会按哈希核对，已有本地修改会受到保护。临时目录使用完即释放。
 
 更新时，以旧版社区源码为共同基线，合并当前项目与新社区版本。新增本地文件随项目保留，修改过的代码走 Git 三方合并。只有审阅过的更新器导入冲突会自动解决。遇到新增冲突、脏工作区或已修改的本地资源，会在写入前停止。
 
-建议先提交本地工作，再运行 `npm run sync`。如需严格固定试跑时的版本，可把输出的两个完整提交 ID 作为参数传入。
+建议先提交本地工作，再运行 `npm run sync -- --main-only` 试跑。写入时使用输出的完整主线提交 ID。
 
 ~~~sh
-npm run sync -- --main "$MAIN_SHA" --mcp "$MCP_SHA" --write
+npm run sync -- --main "$MAIN_SHA" --main-only --write
 git status --short
 git diff
 npm run sync:check
 npm run test:maintenance
 ~~~
 
-当社区主线已包含 MCP 后，可用 `npm run sync -- --main "$MAIN_SHA" --main-only` 先试跑。需要离线使用时，`setup`、`sync:check` 和指定了提交 ID 的 `sync` 都支持追加 `--repo` 指向已有社区克隆。
+需要离线使用时，`setup`、`sync:check` 和指定了提交 ID 的 `sync` 都支持追加 `--repo` 指向已有社区克隆。
 
 ### 发布保护
 
