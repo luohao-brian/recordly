@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$PWD/node_modules/.bin:$PATH"
+export RECORDLY_LOCAL_BUILD=1
 export RECORDLY_OUTPUT="${RECORDLY_OUTPUT:-$HOME/Library/Caches/RecordlyDesktop/local-build}"
 test "$(uname -sm)" = "Darwin arm64"
 if [[ ! -x node_modules/.bin/vite ]]; then npm ci --ignore-scripts --no-audit --no-fund; fi
