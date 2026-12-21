@@ -59,6 +59,29 @@ it("skips directories occupying a project name when link reports EISDIR", async 
 	expect((await fs.stat(existing)).isDirectory()).toBe(true);
 });
 
+it.each([
+	true,
+	false,
+])("handles Windows EPERM only for an occupied directory (%s)", async (occupied) => {
+	const dir = await fs.mkdtemp(path.join(os.tmpdir(), "recordly-new-"));
+	dirs.push(dir);
+	const name = "Untitled Project.recordly";
+	if (occupied) await fs.mkdir(path.join(dir, name));
+	vi.spyOn(fs, "link").mockRejectedValueOnce(
+		Object.assign(new Error("Directory"), { code: "EISDIR" }),
+	);
+	const denied = Object.assign(new Error("Copy denied"), { code: "EPERM" });
+	vi.spyOn(fs, "copyFile").mockRejectedValueOnce(denied);
+	const save = createUntitledProject(dir, "new");
+	if (occupied) {
+		expect(path.basename(await save)).toBe("Untitled Project 1.recordly");
+		expect((await fs.stat(path.join(dir, name))).isDirectory()).toBe(true);
+	} else {
+		await expect(save).rejects.toBe(denied);
+		expect(await fs.readdir(dir)).toEqual([]);
+	}
+});
+
 it("reports failed exclusive copies and removes the staging file", async () => {
 	const dir = await fs.mkdtemp(path.join(os.tmpdir(), "recordly-new-"));
 	dirs.push(dir);
