@@ -77,8 +77,18 @@ def inspect_text(data, label):
     except UnicodeDecodeError:
         raise ValueError(f"{label}: not UTF-8 text") from None
     for reason, rule in RULES.items():
-        match = rule.search(text)
-        if match:
+        for match in rule.finditer(text):
+            # The agent client reads a property, never a quoted token literal.
+            if (reason == "literal secret" and label.endswith(".ts")
+                    and re.fullmatch(r"token = (?:\w+\.)+env\.RECORDLY_AGENT_TOKEN", match[0])
+                    and text[match.end():match.end() + 1] == ";"):
+                continue
+            # Synthetic home and rejected URL userinfo in upstream TypeScript tests.
+            if label.endswith(".test.ts") and (
+                (reason == "machine-specific path" and match[0] == "/home/" + "test/")
+                or (reason == "authorization" and match[0] == "https://" + "user:pass@")
+            ):
+                continue
             line = text.count("\n", 0, match.start()) + 1
             raise ValueError(f"{label}:{line}: {reason}")
 
@@ -98,7 +108,7 @@ def check_path(name):
             and name != ".github/workflows/verify.yml"):
         raise ValueError(f"Not a project source directory: {name}")
     if (path.suffix.lower() not in SOURCE_SUFFIXES and path.name not in SPECIAL_NAMES
-            and name != "scripts/recordly"):
+            and not name.endswith(".d.mts") and name != "scripts/recordly"):
         raise ValueError(f"Not a source file: {name}")
     if LOCALE_RESOURCE.fullmatch(name):
         return

@@ -45,7 +45,8 @@ class PublicationTests(unittest.TestCase):
                     for path in ARTIFACTS}
         allowed = ["scripts/recordly", "skills/recordly/SKILL.md", "src/helpers/key.ts",
                    "electron/native/portal-cursor/src/token.rs", "src/i18n/locales/en/shortcuts.json",
-                   "src/i18n/locales/zh-CN/capture.json", "services/recordly-mcp/server.mjs"]
+                   "src/i18n/locales/zh-CN/capture.json", "services/recordly-mcp/server.mjs",
+                   "services/recordly-mcp/permissions.d.mts"]
         paths = "\n".join(sorted(expected) + allowed) + "\n"
         ignored = self.git("check-ignore", "--no-index", "--stdin", data=paths.encode())
         self.assertEqual(expected, set(ignored.decode().splitlines()))
@@ -54,6 +55,24 @@ class PublicationTests(unittest.TestCase):
                 RULES["check_path"](path)
         for path in allowed:
             RULES["check_path"](path)
+
+    def test_typescript_references_and_negative_url_fixtures(self):
+        inspect = RULES["inspect_text"]
+        with self.assertRaises(ValueError):
+            RULES["check_path"]("src/video.mts")
+        ref = b"const token = " + b"entry.env.RECORDLY_AGENT_TOKEN;"
+        path = b"/home/" + b"test/.config"
+        url = b"https://" + b"user:pass@wallpapers.recordly.test"
+        inspect(ref, "electron/client.ts")
+        inspect(path + b" " + url, "electron/client.test.ts")
+        for data, label in [(path, "src/client.ts"), (url, "src/client.ts"),
+                            (path.replace(b"test", b"alice"), "src/client.test.ts"),
+                            (url.replace(b"pass", b"other"), "src/client.test.ts"),
+                            (ref.replace(b"entry.env", b"'entry.env").replace(b";", b"';"), "src/client.ts"),
+                            (ref + b"\\nconst token = " + b"x" * 32, "src/client.ts"),
+                            (url + b" " + url.replace(b"pass", b"other"), "src/client.test.ts")]:
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                inspect(data, label)
 
     def test_credentials_or_embedded_media_do_not_appear_in_errors(self):
         for payload in [b"\0", b"\xff", b"X" * (RULES["LIMIT"] + 1),
