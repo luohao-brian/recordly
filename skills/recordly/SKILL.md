@@ -9,6 +9,8 @@ description: 使用本机或云电脑上的 Recordly 录制指定应用窗口，
 
 ## 云电脑
 
+在 Linux 和 Windows 上，`native_recording_status({})` 返回录制器当前状态。无参数的 `recording_status({})` 读取同一个状态源，`state` 是 `status` 的别名。两者择一即可。`idle` 表示当前空闲，最近一次完成回执属于历史记录。传入 `recordingId` 才是核对指定任务。
+
 - 云电脑的应用、授权和文件都属于目标桌面。`environment_software` 返回应用登记信息。Cowork 通过 `computer_use` 提供这些操作。`desktop_id` 指定桌面，`software_id` 标识应用，`entry` 标识可由 `software_run` 执行的接口，`args` 只包含程序参数。
 - 登记的 MCP 服务标识在 CUA 原始记录中是 `mcp.id`，在 Cowork 中是 `mcp.server_id`。`mcp_list_tools` 的 `queries` 按用途查功能，`tool_names` 按名称取参数定义。`mcp_call_tool` 使用 `server_id`、`tool_name` 和 `arguments`。安装记录不代表已授权。录制到取回文件期间保持同一桌面会话。
 - Windows 上若 `doctor` 显示桌面未连接，使用 `recordly open`（PowerShell 可用 `& "$env:APPDATA\npm\recordly.exe" open`）独立启动桌面应用。命令返回后等待 `desktop.connected` 为真。只检查连接时使用 `doctor` 和工具列表，无需启动录制。
