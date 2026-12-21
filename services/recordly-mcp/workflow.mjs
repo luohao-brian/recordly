@@ -71,4 +71,14 @@ export function registerWorkflow({ tool, send, revision, getConversation, setCon
 	workflow("apply_preset", "Apply a saved style. Use default to reset.", {
 		id: z.string().min(1).max(160),
 	});
+	workflow(
+		"request_share",
+		"Open the cloud publishing screen for explicit approval in Recordly. Never uploads automatically.",
+	);
+	workflow(
+		"share_status",
+		"Check for an approved share link for this revision. Do not distribute it without permission.",
+		{},
+		true,
+	);
 }

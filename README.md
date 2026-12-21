@@ -78,15 +78,22 @@ Linux 和 macOS 的命令位于 `~/.local/bin`，Windows 位于 `%APPDATA%\npm`�
 | `npm run typecheck` | 检查类型 |
 | `npm test` 和 `npm run test:mcp` | 测试桌面端和 MCP |
 | `npm run test:maintenance` | 用临时仓库验证合并、资源保护和发布检查 |
+| `npm run check:compat` | 对照锁定的社区 MCP 工具、参数、行为标记和导出源码 |
 | `npm run sync:check` | 验证社区提交、合并树、源码覆盖范围和本地资源 |
 | `npm run sync` | 对社区最新版试合并，显示变更统计 |
 | `npm run sync -- --write` | 将通过检查的候选合并写回工作区，保留人工审阅及提交步骤 |
 
 ### 同步社区
 
-[版本锁](upstream.lock.json) 固定含原生 MCP 的社区主线、源码树和本地资源的 Git 对象 ID。首次准备环境时，同步工具在临时目录合并上游，只补齐锁内指定的未跟踪文件。包括图像、字体、原生程序、上游专用服务和包含路径或凭据样例的测试文件。下载内容会按哈希核对，已有本地修改会受到保护。临时目录使用完即释放。
+[版本锁](upstream.lock.json) 固定含原生 MCP 的社区主线、源码树和本地资源的 Git 对象 ID。首次准备环境时，同步工具在临时目录读取上游快照，只补齐锁内指定的未跟踪文件。包括图像、字体、原生程序、上游专用服务和包含路径或凭据样例的测试文件。下载内容会按哈希核对，已有本地修改会受到保护。临时目录使用完即释放。
 
-更新时，以旧版社区源码为共同基线，合并当前项目与新社区版本。新增本地文件随项目保留，修改过的代码走 Git 三方合并。只有审阅过的更新器导入冲突会自动解决。遇到新增冲突、脏工作区或已修改的本地资源，会在写入前停止。
+更新时，以旧版社区源码为共同基线，合并当前项目与新社区版本。新增本地文件随项目保留，修改过的代码走 Git 三方合并。遇到合并冲突、脏工作区或已修改的本地资源，会在写入前停止。
+
+[每周检查](.github/workflows/upstream.yml) 在周一 03:17 UTC 读取社区 main，也可以在 Actions 手动运行。相同提交直接结束。发现更新后，先在只读任务中合并候选并运行[现有 CI](.github/workflows/verify.yml)。通过后从个人 main 重新生成候选，核对源码树和主线版本，再推送按两端提交命名的分支。重试复用相同分支。冲突或检查失败时保留当前版本，按失败日志处理。
+
+工作流默认用 GitHub 内置身份申请草稿 PR。仓库限制 Actions 创建 PR 时，运行摘要提供对比分支的链接。需要自动提交草稿时，可为本仓库单独提供有读取源码和写入 PR 权限的 `RECORDLY_SYNC_TOKEN`。候选需人工审阅后合入，安装由用户单独执行。
+
+社区负责录制和编辑命令、参数、权限分类、渲染和编码。CUA 适配层负责绑定现有客户端授权、限制图片和字幕读取、保留离线策略、连接本地录制窗口和注册启动器。新增命令需核对用途和权限后加入准入清单。社区提供等价实现时，先移除对应适配，再核对旧客户端的调用和工程能正常使用。
 
 建议先提交本地工作，再运行 `npm run sync -- --main-only` 试跑。写入时使用输出的完整主线提交 ID。
 
@@ -95,10 +102,12 @@ npm run sync -- --main "$MAIN_SHA" --main-only --write
 git status --short
 git diff
 npm run sync:check
+npm ci --prefix services/recordly-mcp --ignore-scripts
+npm run check:compat
 npm run test:maintenance
 ~~~
 
-需要离线使用时，`setup`、`sync:check` 和指定了提交 ID 的 `sync` 都支持追加 `--repo` 指向已有社区克隆。
+需要离线使用时，`setup`、`sync:check`、`check:compat` 和指定了提交 ID 的 `sync` 都支持追加 `--repo` 指向已有社区克隆。
 
 ### 发布保护
 

@@ -100,10 +100,10 @@ test("wait by ID resolves after stop and rejects wrong or canceled takes", async
 test("all native capture commands, including read-only status, require capture access", () => {
 	registerNativeCapture({
 		tool(key, _description, _schema, _execute, readOnly = true) {
-			for (const scope of ["read", "edit", "capture", "local", "frames", "export", "full"]) {
+			for (const scope of ["read", "edit", "capture", "full"]) {
 				assert.equal(
 					allowed(scope, key, readOnly),
-					scope === "capture" || scope === "local",
+					scope === "capture" || scope === "full",
 					key + " " + scope,
 				);
 			}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { allowsTool as allowed } from "./authorization.mjs";
+import { allowed } from "./authorization.mjs";
 import { allowsEditorRequest, permissionsForScope, scopeForPermissions } from "./permissions.mjs";
 
 test("legacy scopes round-trip and malformed or incomplete custom grants fail closed", () => {

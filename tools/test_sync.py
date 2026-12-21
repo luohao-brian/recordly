@@ -107,28 +107,20 @@ class UpstreamTests(unittest.TestCase):
         self.save(self.root)
         self.setup_project(strict=True)
 
-    def test_exact_updater_conflict_and_changed_hunk(self):
-        filename = self.origin / "electron/main.ts"
-        filename.parent.mkdir()
-        old = "\tinstallDownloadedUpdateNow,\n"
-        keep = "\tisOfficialRelease,\n"
-        def revision(body):
-            filename.write_text("left\n" + body + "right\n")
-            return self.save(self.origin)
-        common = revision(old)
-        main = revision("")
-        for extra in (keep, "\tsomethingElse,\n"):
-            self.git(self.origin, "update-ref", "HEAD", common)
-            topic = revision(old + extra)
-            pins = dict(main=main, mcp=topic)
-            assembly = sync.Assembly(self.scratch(), self.origin, [main, topic])
-            if extra == keep:
-                assembly.prepare(pins)
-                self.assertEqual(assembly.git("show", ":electron/main.ts").decode(),
-                                 "left\n" + keep + "right\n")
-            else:
-                with self.assertRaisesRegex(ValueError, "conflict changed"):
-                    assembly.prepare(pins)
+    def test_separate_mcp_branch_is_rejected(self):
+        self.lock["upstream"]["mcp"] = self.first
+        (self.root / sync.LOCK).write_bytes(sync.lock_bytes(self.lock))
+        with self.assertRaisesRegex(ValueError, "integrated MCP"):
+            sync.read_lock(self.root)
+
+    def test_integrated_candidate_replay_is_clean(self):
+        self.setup_project()
+        new = self.upstream(self.text, b"second")
+        self.upgrade(new)
+        self.save(self.root)
+        self.lock = sync.read_lock(self.root)
+        self.upgrade(new)
+        self.assertEqual(self.git(self.root, "status", "--porcelain"), "")
 
     def test_overlapping_fix_fails_before_changes(self):
         self.setup_project()
@@ -163,21 +155,13 @@ class UpstreamTests(unittest.TestCase):
         self.assertIsNone(sync.read_lock(self.root)["upstream"]["mcp"])
         self.assertEqual((self.root / "mcp.ts").read_text(), "mcp\n")
 
-    def test_deepen_shallow_history_for_a_long_lived_topic(self):
-        self.git(self.origin, "update-ref", "refs/heads/topic", self.first)
-        self.git(self.origin, "update-ref", "refs/heads/community", self.first)
-        history = []
-        for step in range(119):
-            parent = self.first if step == 0 else f":{step}"
-            history.append(f"commit refs/heads/community\nmark :{step + 1}\n"
-                           f"committer Fixture <fixture@example.org> {1700000000 + step} +0000\n"
-                           f"data 4\nstep\nfrom {parent}\n\n")
-        self.git(self.origin, "fast-import", "--quiet", data="".join(history).encode())
-        head = self.git(self.origin, "rev-parse", "community")
+    def test_snapshot_fetch_needs_only_one_commit(self):
+        head = self.upstream(self.text + "new", b"second")
         with patch.object(sync, "REPOSITORY", self.origin.as_uri()):
-            db = sync.Assembly(self.scratch(), None, [head, self.first])
-            self.assertEqual(db.git("merge-base", head, self.first).decode().strip(), self.first)
-
+            db = sync.Assembly(self.scratch(), None, [head])
+            self.assertEqual(db.git("rev-list", "--count", head).strip(), b"1")
+            db.fetch_pins([self.first])
+            self.assertEqual(db.git("cat-file", "-t", self.first), b"commit\n")
 
 if __name__ == "__main__":
     unittest.main()

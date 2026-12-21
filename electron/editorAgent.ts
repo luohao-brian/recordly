@@ -6,6 +6,7 @@ import { app, type BrowserWindow, dialog, ipcMain, systemPreferences, type WebCo
 import { closedCaptureStatus, prepareAgentCapture, registerCaptureReceipts } from "./agentCapture";
 import { projectCheckpointMedia } from "./agentCheckpointMedia";
 import { createProjectCheckpoints } from "./agentCheckpointScope";
+import { allowsLocalRequest } from "./local/agentBridge";
 import { agentConnections } from "./local/agentConnections";
 import { checkAgentProject } from "./agentProjectAccess";
 import { detectAgents } from "./detectAgents";
@@ -95,37 +96,11 @@ export function registerEditorAgent(
 				if (!scope) return fail("Access denied. Check your Recordly agent permissions.");
 				if (request.kind === "access") return socket.end(JSON.stringify({ scope }));
 				const e = request.edit;
-				const inspect =
-					request.kind === "inspect" ||
-					(request.kind === "edit" &&
-						e?.action === "workflow" &&
-						["list_checkpoints", "list_presets", "review_changes"].includes(e.op));
-				const editable = scope === "edit" || scope === "local";
-				const publish = scope === "export" || scope === "local";
-				const permitted =
-					scope &&
-					(request.kind === "doctor" ||
-						(request.kind === "capture" &&
-							(scope === "local" || scope === "capture")) ||
-						(scope !== "capture" &&
-							(inspect ||
-								(["open", "close_background"].includes(request.kind) &&
-									scope !== "read") ||
-								(request.kind === "preview" && scope === "frames") ||
-								(["export", "status", "cancel"].includes(request.kind) &&
-									publish) ||
-								(request.kind === "edit" &&
-									e &&
-									(e.action === "captions" && e.op === "export"
-										? publish
-										: editable &&
-											!["request_share", "share_status"].includes(e.op))))));
-				if (!permitted) return fail("权限不足或连接已撤销");
+				if (!allowsLocalRequest(scope, request)) return fail("权限不足或连接已撤销");
 				const library = await getProjectsDir();
 				if (
 					![
 						"inspect",
-
 						"edit",
 						"export",
 						"status",
@@ -145,8 +120,7 @@ export function registerEditorAgent(
 						JSON.stringify({
 							connected: true,
 							local: true,
-							library: library,
-
+							library,
 							version: app.getVersion(),
 							scope,
 							packaged: app.isPackaged,

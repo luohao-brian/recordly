@@ -47,6 +47,8 @@ class PublicationTests(unittest.TestCase):
                    "electron/native/portal-cursor/src/token.rs", "src/i18n/locales/en/shortcuts.json",
                    "src/i18n/locales/zh-CN/capture.json", "services/recordly-mcp/server.mjs",
                    "services/recordly-mcp/permissions.d.mts"]
+        expected.add(".github/workflows/release.yml")
+        allowed += [".github/workflows/verify.yml", ".github/workflows/upstream.yml"]
         paths = "\n".join(sorted(expected) + allowed) + "\n"
         ignored = self.git("check-ignore", "--no-index", "--stdin", data=paths.encode())
         self.assertEqual(expected, set(ignored.decode().splitlines()))

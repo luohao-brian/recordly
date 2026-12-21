@@ -18,7 +18,8 @@ LOCK = "upstream.lock.json"
 REPOSITORY = "https://github.com/webadderallorg/Recordly.git"
 # Project metadata belongs to this repository, independent of the app source.
 OWNED = {LOCK, ".gitignore", ".gitattributes", "README.md", "README.zh-CN.md",
-         ".github/workflows/verify.yml", "scripts/publication_guard.py"}
+         ".github/workflows/verify.yml", ".github/workflows/upstream.yml",
+         "scripts/publication_guard.py"}
 
 
 def require(condition, message):
@@ -57,7 +58,7 @@ def git_run(folder, *args, data=None, check=True):
 
 
 def remote_refs():
-    refs = ["refs/heads/main", "refs/heads/codex/recordly-mcp"]
+    refs = ["refs/heads/main"]
     lines = git_run(ROOT, "ls-remote", REPOSITORY, *refs).stdout.decode().splitlines()
     return {ref: sha for sha, ref in (line.split() for line in lines)}
 
@@ -83,54 +84,21 @@ class Assembly:
             require(self.git("cat-file", "-t", sha) == b"commit\n", f"Missing commit {sha}")
 
     def fetch_pins(self, pins):
-        # A long-lived topic branch can outlive the initial shallow window.
-        # Deepen only this temporary clone, never a caller's offline --repo.
-        for depth in ("--depth=96", "--depth=384", "--depth=1536", "--unshallow"):
-            self.git("fetch", "--no-auto-maintenance", "--no-tags", "--no-recurse-submodules", depth,
-                     REPOSITORY, *pins)
-            if len(pins) == 1:
-                return
-            probe = git_run(self.folder, "merge-base", *pins, check=False)
-            if probe.returncode == 0:
-                return
-            require(probe.returncode == 1, "Unable to inspect upstream ancestry")
-            if self.git("rev-parse", "--is-shallow-repository").strip() == b"false":
-                break
-        raise ValueError("Pinned commits have no common ancestor. Review the upstream branches.")
+        # The pinned community main now includes MCP. The three-way merge
+        # below uses snapshots, so it does not need upstream history.
+        self.git("fetch", "--no-auto-maintenance", "--no-tags", "--no-recurse-submodules",
+                 "--depth=1", REPOSITORY, *pins)
 
     def git(self, *args, data=None):
         return git_run(self.folder, *args, data=data).stdout
-
-    def put(self, path, mode, data):
-        oid = self.git("hash-object", "-w", "--stdin", data=data).decode().strip()
-        self.git("update-index", "--add", "--cacheinfo", f"{mode},{oid},{path}")
 
     def tree(self):
         return self.git("write-tree").decode().strip()
 
     def prepare(self, upstream):
-        main, mcp = upstream["main"], upstream["mcp"]
-        if mcp is None:
-            self.git("read-tree", main)
-            upstream["merge_base"] = None
-        else:
-            upstream["merge_base"] = self.git("merge-base", main, mcp).decode().strip()
-            merge = git_run(self.folder, "merge-tree", "--write-tree", "--name-only",
-                            main, mcp, check=False)
-            require(merge.returncode in (0, 1), "Unable to merge pinned commits")
-            records = merge.stdout.split(b"\n\n", 1)[0].decode().splitlines()
-            self.git("read-tree", records[0])
-            if merge.returncode:
-                require(records[1:] == ["electron/main.ts"],
-                        "Review new upstream conflicts: " + ", ".join(records[1:]))
-                # The main line retired the immediate-update action. Keep the MCP import order.
-                old = (f"<<<<<<< {main}\n=======\n\tinstallDownloadedUpdateNow,\n"
-                       f"\tisOfficialRelease,\n>>>>>>> {mcp}\n").encode()
-                data = self.git("show", ":electron/main.ts")
-                require(data.count(old) == data.count(b"<<<<<<< ") == 1,
-                        "The updater conflict changed. Review it before continuing.")
-                self.put("electron/main.ts", "100644", data.replace(old, b"\tisOfficialRelease,\n"))
-        upstream["merged_tree"] = self.tree()
+        require(upstream["mcp"] is None and upstream.get("merge_base") is None,
+                "Use one community main commit with integrated MCP")
+        upstream["merged_tree"] = self.git("rev-parse", upstream["main"] + "^{tree}").decode().strip()
 
     def entries(self, tree):
         files = {}
@@ -166,7 +134,7 @@ class Assembly:
         output.mkdir()
         if names:
             self.git("read-tree", tree)
-            self.git("checkout-index", "--stdin", "-z", f"--prefix={output}/",
+            self.git("checkout-index", "--stdin", "-z", f"--prefix={output.as_posix()}/",
                      data=b"".join(x.encode() + b"\0" for x in sorted(names)))
 
 
@@ -179,6 +147,8 @@ def read_lock(root):
     lock = json.loads(target(root, LOCK).read_bytes())
     require(lock["schema"] == 1 and lock["upstream"]["repository"] == REPOSITORY,
             "Unrecognized upstream lock")
+    require(lock["upstream"]["mcp"] is None and lock["upstream"]["merge_base"] is None,
+            "Use one community main commit with integrated MCP")
     rows = lock["local_files"]
     require(isinstance(rows, list), "Expected a list of pinned files")
     lock["local_files"] = {row["path"]: row["git_blob"] for row in rows}
@@ -190,7 +160,7 @@ def read_lock(root):
 
 
 def pins(upstream):
-    return [upstream["main"]] + ([upstream["mcp"]] if upstream["mcp"] else [])
+    return [upstream["main"]]
 
 
 def reserved(name):
@@ -376,35 +346,59 @@ def synchronize(root, lock, scratch, repo, new, write):
     print("Updated files only. Review git diff and run the tests before committing.")
 
 
+def compatibility(root, lock, scratch, repo):
+    upstream = lock["upstream"].copy()
+    db = Assembly(scratch, repo, pins(upstream))
+    db.prepare(upstream)
+    require(upstream == lock["upstream"], "Community merge differs from lock")
+    tree = upstream["merged_tree"]
+    entries = db.entries(tree)
+    export = ("src/lib/exporter/", "electron/ipc/export/")
+    bridge = "src/components/video-editor/hooks/agentExport.ts"
+    expected = {n: oid for n, (_, oid) in entries.items() if n.startswith(export) or n == bridge}
+    require(bridge in expected and all(any(n.startswith(d) for n in expected) for d in export),
+            "Review moved export modules")
+    paths = git_run(root, "ls-files", "-z", "--", *export, bridge).stdout.decode().split("\0")
+    actual = {n: blob(target(root, n).read_bytes()) for n in set(paths) | set(expected) if n}
+    drift = sorted(n for n in actual if actual[n] != expected.get(n))
+    require(not drift, f"Export implementation differs from upstream: {drift[:5]}")
+    print(f"Verified {len(expected)} upstream export files.", flush=True)
+
+    service = root / "services/recordly-mcp"
+    names = [n for n in entries if n.startswith("services/recordly-mcp/") and n.endswith(".mjs")]
+    # Resolve the same locked SDK for both servers, without installing upstream packages.
+    with tempfile.TemporaryDirectory(dir=service, prefix=".compat-") as temp:
+        reference = Path(temp) / "reference"
+        db.extract(tree, names, reference)
+        subprocess.run(["node", str(service / "check-compatibility.mjs"),
+                        str(reference / "services/recordly-mcp/server.mjs")], check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["setup", "check", "sync"])
+    parser.add_argument("action", choices=["setup", "check", "sync", "compat"])
     parser.add_argument("--repo", type=Path, help="Read pinned commits from an existing clone")
     parser.add_argument("--main", help="Candidate main SHA")
-    parser.add_argument("--mcp", help="Candidate MCP SHA")
     parser.add_argument("--main-only", action="store_true", help="Upstream now includes MCP")
     parser.add_argument("--write", action="store_true", help="Apply a conflict-free update")
     args = parser.parse_args()
-    require(args.action == "sync" or not (args.write or args.main_only or args.main or args.mcp),
+    require(args.action == "sync" or not (args.write or args.main_only or args.main),
             "Only sync accepts update flags")
-    require(not (args.main_only and args.mcp), "Select an MCP commit or --main-only")
     lock = read_lock(ROOT)
     with tempfile.TemporaryDirectory(prefix="recordly-sync-") as temp:
         scratch = Path(temp).resolve()
+        if args.action == "compat":
+            return compatibility(ROOT, lock, scratch, args.repo)
         if args.action != "sync":
             setup(ROOT, lock, scratch, args.repo, args.action == "check")
             return
         new = lock["upstream"].copy()
-        if not (args.main or args.mcp):
-            require(not args.repo, "Offline sync needs an explicit --main or --mcp commit")
-            refs = remote_refs()
-            args.main = refs["refs/heads/main"]
-            if new["mcp"] and not args.main_only:
-                args.mcp = refs.get("refs/heads/codex/recordly-mcp")
-                require(args.mcp, "Inspect main before choosing --main-only")
-        new.update(main=args.main or new["main"],
-                   mcp=None if args.main_only else args.mcp or new["mcp"])
-        print("main", new["main"], "mcp", new["mcp"] or "integrated")
+        if not args.main:
+            require(not args.repo, "Offline sync needs an explicit --main commit")
+            args.main = remote_refs()["refs/heads/main"]
+        require(re.fullmatch("[0-9a-f]{40}", args.main), "Use a full community commit ID")
+        new["main"] = args.main
+        print("Community main", new["main"])
         synchronize(ROOT, lock, scratch, args.repo, new, args.write)
 
 

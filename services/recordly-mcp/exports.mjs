@@ -103,57 +103,6 @@ export function registerExports({
 	);
 
 	tool(
-		"export_png",
-		"从已完成的 MP4 按成片时间提取原尺寸 PNG，仅返回本地路径。",
-		{
-			exportId: z.string().regex(/^[a-f0-9]{64}$/),
-			timeMs: z.int().nonnegative(),
-		},
-		async ({ exportId, timeMs }) => {
-			const source = await resolveExport(exportId);
-			if (!source || extname(source).toLowerCase() !== ".mp4")
-				throw new ProjectError("请选择已导出的 MP4。");
-			const folder = dirname(source),
-				temp = await mkdtemp(join(folder, ".demo-frame-"));
-			const file = join(temp, "frame.png"),
-				target = join(folder, "Recordly-" + randomUUID() + ".png");
-			try {
-				await run(
-					process.env.RECORDLY_FFMPEG,
-					[
-						"-nostdin",
-						"-v",
-						"error",
-						"-n",
-						"-protocol_whitelist",
-						"file",
-						"-ss",
-						String(timeMs / 1000),
-						"-f",
-						"mov",
-						"-i",
-						source,
-						"-frames:v",
-						"1",
-						"-map_metadata",
-						"-1",
-						"-update",
-						"1",
-						file,
-					],
-					{ timeout: 30000 },
-				);
-				await link(file, target);
-				return { path: target, timeMs };
-			} catch {
-				throw new ProjectError("无法截取该帧，请检查成片时间。");
-			} finally {
-				await rm(temp, { recursive: true, force: true });
-			}
-		},
-		false,
-	);
-	tool(
 		"export_audio",
 		"Save WAV or M4A directly from a live editor revision. Omit selectors for the full mix. Use trackId (audio[].id) for one imported region or trackIndex for an imported lane. Timing and gain are preserved. Use wait=false for background rendering. Alternatively, give only exportId and format to extract a completed MP4 soundtrack.",
 		{

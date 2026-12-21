@@ -1,0 +1,84 @@
+name: Track community main
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency: recordly-community-sync
+
+jobs:
+  discover:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      upstream: ${{ steps.pin.outputs.upstream }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: pin
+        run: |
+          set -euo pipefail
+          repo=$(jq -r .upstream.repository upstream.lock.json)
+          current=$(jq -r .upstream.main upstream.lock.json)
+          tip=$(git ls-remote --exit-code "$repo" refs/heads/main | cut -f1)
+          [[ "$tip" =~ ^[0-9a-f]{40}$ ]]
+          echo "Community main $tip, current pin $current" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ "$current" != "$tip" ]]; then echo "upstream=$tip" >> "$GITHUB_OUTPUT"; fi
+
+  check:
+    needs: discover
+    if: needs.discover.outputs.upstream != ''
+    uses: ./.github/workflows/verify.yml
+    with:
+      upstream: ${{ needs.discover.outputs.upstream }}
+
+  candidate:
+    needs: [discover, check]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      PIN: ${{ needs.discover.outputs.upstream }}
+      TREE: ${{ needs.check.outputs.tree }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Reassemble with trusted main scripts only
+        run: |
+          bash tools/stage-upstream.sh "$PIN"
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+      - name: Publish a new candidate without replacing existing work
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch="codex/upstream-${PIN:0:12}-${GITHUB_SHA:0:12}"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          git config --local credential.helper '!gh auth git-credential'
+          old=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
+          if [[ -z "$old" ]]; then
+            git push origin "HEAD:refs/heads/$branch"
+          else
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$old" --jq .tree.sha)" = "$TREE"
+          fi
+          echo "BRANCH=$branch" >> "$GITHUB_ENV"
+          echo "[Review the verified candidate]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Request review once
+        env:
+          GH_TOKEN: ${{ secrets.RECORDLY_SYNC_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$(gh pr list --head "$BRANCH" --base main --state all --json number --jq '.[].number')" ]]; then exit 0; fi
+          if ! gh pr create --base main --head "$BRANCH" --draft \
+              --title "Sync Recordly main ${PIN:0:12}" \
+              --body "Community commit $PIN. Verified tree $TREE. Review the platform integrations before merging." 2> "$RUNNER_TEMP/pr-error"; then
+            cat "$RUNNER_TEMP/pr-error" >&2
+            grep -qi 'not permitted to create or approve pull requests' "$RUNNER_TEMP/pr-error" || exit 1
+            echo "::warning::Repository policy disabled Actions PR creation. Use the compare link in the summary."
+            echo "Automatic PR creation disabled. Open the compare link above." >> "$GITHUB_STEP_SUMMARY"
+          fi

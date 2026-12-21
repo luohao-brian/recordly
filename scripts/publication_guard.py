@@ -105,7 +105,7 @@ def check_path(name):
         raise ValueError("Unsafe source path")
     if (len(path.parts) > 1 and path.parts[0] not in SOURCE_DIRS
             and not name.startswith("services/recordly-mcp/")
-            and name != ".github/workflows/verify.yml"):
+            and name not in {".github/workflows/verify.yml", ".github/workflows/upstream.yml"}):
         raise ValueError(f"Not a project source directory: {name}")
     if (path.suffix.lower() not in SOURCE_SUFFIXES and path.name not in SPECIAL_NAMES
             and not name.endswith(".d.mts") and name != "scripts/recordly"):

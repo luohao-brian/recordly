@@ -12,7 +12,8 @@ import type {
 	Connection,
 	Scope,
 } from "../../src/shared/localAgent";
-import { editorEndpoint } from "./agentBridge";
+import { clientFiles } from "../agentClients";
+import { editorEndpoint, nativeScope } from "./agentBridge";
 import { getFfmpegBinaryPath } from "../ipc/ffmpeg/binary";
 import { getProjectsDir } from "../ipc/project/manager";
 
@@ -156,23 +157,27 @@ export function agentConnections(dir: string, listen: () => Promise<void>, onCha
 				: path.join(home, ".local", "bin", "recordly"),
 		args: ["serve", client],
 	});
-	const files = {
-		claudeCode: path.join(home, ".claude.json"),
-		pi: path.join(home, ".pi", "agent", "mcp.json"),
+	const paths = clientFiles(
+		home,
+		app.getPath("appData"),
+		app.isPackaged
+			? process.env.CODEX_HOME || path.join(home, ".codex")
+			: path.join(app.getAppPath(), ".codex"),
+	);
+	// Clients using the local launcher. Keep the existing OpenCode JSON location
+	// because this installer deliberately does not rewrite JSONC files.
+	const files: Record<AgentClient, string> = {
+		claudeCode: paths.claudeCode,
+		pi: paths.pi,
 		prime: path.join(home, ".prime", "agent", "settings.json"),
 		opencode: path.join(home, ".config", "opencode", "opencode.json"),
 		dsh: path.join(home, ".dsh", "cordis.patch.yml"),
-		codex: path.join(
-			app.isPackaged
-				? process.env.CODEX_HOME || path.join(app.getPath("home"), ".codex")
-				: path.join(app.getAppPath(), ".codex"),
-			"config.toml",
-		),
-		claude: path.join(app.getPath("appData"), "Claude", "claude_desktop_config.json"),
-		cursor: path.join(app.getPath("home"), ".cursor", "mcp.json"),
-		vscode: path.join(app.getPath("appData"), "Code", "User", "mcp.json"),
-		other: "",
-		cli: "",
+		codex: paths.codex,
+		claude: paths.claude,
+		cursor: paths.cursor,
+		vscode: paths.vscode,
+		other: paths.other,
+		cli: paths.cli,
 	};
 	let grants: Grants = {};
 	let changing = false;
@@ -199,7 +204,7 @@ export function agentConnections(dir: string, listen: () => Promise<void>, onCha
 	async function configure({ client, scope, op }: AgentAction) {
 		if (
 			!Object.keys(files).includes(client) ||
-			!["read", "edit", "capture", "export", "frames", "local"].includes(scope) ||
+			!nativeScope.has(scope) ||
 			!["connect", "disconnect", "test"].includes(op)
 		)
 			throw Error("Invalid action");

@@ -2,6 +2,14 @@
 
 Run this local stdio server on the computer that holds the projects. It works with saved Recordly v2 projects up to 32 MiB. Save any open edits in Recordly first.
 
+## Upstream compatibility
+
+Run `npm run check:compat` from the repository root after installing the server dependencies. It starts both stdio servers with isolated empty libraries and compares their tool lists, schemas and annotations. It also checks the renderer and export implementations against the locked community tree.
+
+The standard tools use upstream descriptions and permission rules. The local bridge binds six installed scopes to those rules, checks grants again on each call and keeps image previews and caption text separate. Sharing, trash and scripted web demos stay outside the offline grants. New upstream tools require explicit review in `localAccess.mjs`.
+
+On Linux and Windows the five window commands use the desktop recorder and its completion receipts. On macOS the community window helper retains the optional `autoZoom` setting. The extra `export_png` tool extracts one frame from a completed local MP4. Changes to these exceptions need a compatibility review.
+
 ## Connect from Settings
 
 Open **设置 → Agent 接入** in the local desktop build. Select the client and the narrowest scope that supports the task. Connect, test the handshake and restart that client. Each connection has its own grant.

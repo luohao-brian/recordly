@@ -4,7 +4,7 @@ import { z } from "zod";
 import { registerBatch } from "./batch.mjs";
 import { registerCaptions } from "./captions.mjs";
 import { registerNativeCapture } from "./captureNative.mjs";
-
+import { registerDemo } from "./demo.mjs";
 import { registerDesktopWindows } from "./desktopWindows.mjs";
 import { registerDoctor } from "./doctor.mjs";
 import { registerEffects } from "./effects.mjs";
@@ -37,12 +37,17 @@ export function registerLive({
 			};
 			let reply = "";
 			client.setTimeout(
-				command.kind === "export" || ["insert_video", "retake"].includes(command.edit?.op)
-					? 900000
-					: 30000,
+				command.kind === "demo"
+					? 360000
+					: command.kind === "export" ||
+							["insert_video", "retake"].includes(command.edit?.op)
+						? 900000
+						: 30000,
 				() => fail("Editor timed out. Inspect Recordly before retrying."),
 			);
-			client.on("error", () => fail("请启动 Recordly，并在设置 → Agent 接入中连接。"));
+			client.on("error", () =>
+				fail("Open Recordly and connect your client in Settings → General."),
+			);
 			client.on("connect", () =>
 				client.write(
 					JSON.stringify({
@@ -69,6 +74,19 @@ export function registerLive({
 			});
 		});
 	}
+	tool(
+		"trash_project",
+		"Only after explicit confirmation to move this specific closed project to the system trash. Source media stays in place.",
+		{ name, revision: z.string().regex(/^[a-f0-9]{64}$/), confirm: z.literal(true) },
+		async (args) => {
+			const saved = await read(args.name);
+			if (saved.revision !== args.revision)
+				throw new ProjectError("Project changed. Inspect again before deleting.");
+			return send({ kind: "trash", ...args });
+		},
+		false,
+		true,
+	);
 	const revision = z.string().uuid();
 	const id = z.string().min(1).max(160);
 	const ms = z.int().nonnegative();
@@ -205,11 +223,10 @@ export function registerLive({
 	registerPreview(options);
 	registerBatch(options);
 	registerEffects(options);
-	if (process.env.RECORDLY_EDITOR_SOCKET) {
-		registerNativeCapture(options);
-		if (process.platform !== "darwin" && media && process.argv.includes("--capture"))
-			registerDesktopWindows({ ...options, create, read, title });
-	}
+	registerNativeCapture(options);
+	if (process.platform !== "darwin" && media && process.argv.includes("--capture"))
+		registerDesktopWindows({ ...options, create, read, title });
+	if (media) registerDemo({ ...options, create, title });
 	registerWorkflow({
 		...options,
 		getConversation: () => conversationId,

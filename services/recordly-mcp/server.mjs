@@ -15,8 +15,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { Socket } from "node:net";
-import { descriptions } from "./zh.mjs";
-import { accessLevel, allowed } from "./authorization.mjs";
+import { registerPng } from "./exportPng.mjs";
+import { accessLevel, allowed } from "./localAccess.mjs";
 import { registerCapture } from "./capture.mjs";
 import { registerDoctor } from "./doctor.mjs";
 import { registerInspection } from "./inspection.mjs";
@@ -39,6 +39,8 @@ Socket.prototype.connect = function (...args) {
 		throw Error("客户端仅允许访问本机编辑器。");
 	return Reflect.apply(connect, this, args);
 };
+if (!path.isAbsolute(process.argv[2] ?? ""))
+	throw Error("Specify an absolute Recordly Projects directory");
 const root = await realpath(process.argv[2]);
 const desktop = process.env.RECORDLY_EDITOR_SOCKET && process.env.RECORDLY_AGENT_TOKEN;
 const server = new McpServer(
@@ -256,18 +258,19 @@ function tool(key, description, inputSchema, run, readOnlyHint = true, destructi
 	server.registerTool(
 		key,
 		{
-			description: descriptions[key] ?? description,
+			description,
 			inputSchema,
 			annotations: { readOnlyHint, destructiveHint, openWorldHint: false },
 		},
 		async (args) => {
 			try {
-				if (!allowed(await accessLevel(), key, readOnlyHint))
+				const current = await accessLevel();
+				if (!allowed(current, key, readOnlyHint))
 					throw new ProjectError("授权已撤销，请重新连接");
 				if (
 					key === "inspect_project" &&
 					args.includeCaptions &&
-					!allowed(scope, "read_captions", true)
+					!allowed(current, "read_captions", true)
 				)
 					throw new ProjectError("读取字幕正文需要编辑或模型权限");
 				const result = await run(args);
@@ -425,6 +428,7 @@ if (media) {
 }
 const registry = renderRegistry(root, ProjectError);
 if (media) registerInspection({ tool, media, ProjectError, resolveExport: registry.resolveExport });
+if (desktop) registerPng({ tool, ProjectError, resolveExport: registry.resolveExport });
 if (desktop)
 	registerLive({ tool, root, media, ProjectError, read, name, create, title, ...registry });
 else registerDoctor({ tool, root, media });

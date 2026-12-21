@@ -16,7 +16,7 @@ export type AgentAction = {
 	op: "connect" | "disconnect" | "test";
 	scope: Scope;
 };
-export type Connection = { command: string; args: string[]; env: Record<string, string> };
+export type Connection = import("./editorAgent").Connection;
 export type AgentStatus = {
 	needsRepair?: AgentClient[];
 	clients: Partial<Record<AgentClient, Scope>>;

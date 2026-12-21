@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { allowed, scopes } from "./authorization.mjs";
+import { allowed, scopes } from "./localAccess.mjs";
 
 test("unknown tools stay disabled under all grants", () => {
 	for (const scope of scopes)

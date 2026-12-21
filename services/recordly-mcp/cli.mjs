@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { verifyInstalledGrants } from "./authorization.mjs";
+import { verifyInstalledGrants } from "./localAccess.mjs";
 
 async function readArgs(input = "{}") {
 	if (input !== "-") return input;

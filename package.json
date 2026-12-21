@@ -17,6 +17,7 @@
 	"scripts": {
 		"setup": "node scripts/run-python.mjs tools/sync.py setup",
 		"sync": "node scripts/run-python.mjs tools/sync.py sync",
+		"check:compat": "node scripts/run-python.mjs tools/sync.py compat",
 		"sync:check": "node scripts/run-python.mjs tools/sync.py check",
 		"guard:install": "node scripts/run-python.mjs scripts/publication_guard.py install",
 		"audit:publish": "node scripts/run-python.mjs scripts/publication_guard.py audit",

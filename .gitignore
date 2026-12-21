@@ -429,6 +429,7 @@ access-token*
 !/.github/workflows/
 /.github/workflows/*
 !/.github/workflows/verify.yml
+!/.github/workflows/upstream.yml
 /services/*
 !/services/recordly-mcp/
 /public/wasm/

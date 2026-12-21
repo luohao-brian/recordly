@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { access, constants } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { accessLevel } from "./authorization.mjs";
+import { accessLevel } from "./localAccess.mjs";
 
 const check = async (file, mode) =>
 	!!file &&
